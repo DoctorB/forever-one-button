@@ -1,0 +1,48 @@
+## Interface: 16001
+## Title: Forever One Button
+## Notes: Action Panel grid for WoW Forever with its own suggestion engine: priority lists, burst, interrupts, defensives and pre-combat reminders on your own action buttons. You press every key yourself.
+## Author: DoctorB
+## Version: 1.2.17
+## IconTexture: Interface\AddOns\ForeverOneButton\Media\icon
+## SavedVariables: ForeverOneButtonDB, ForeverOneButtonLog
+## SavedVariablesPerCharacter: ForeverOneButtonCharDB
+## X-License: GPL-3.0-or-later
+
+Core\Init.lua
+Data\Rotations.lua
+Data\Defaults.lua
+Data\Interrupts.lua
+Data\Consumables.lua
+Data\CCBreakers.lua
+Data\Leveling.lua
+Data\TargetRules.lua
+Engine\Secret.lua
+Engine\Ranks.lua
+Engine\State.lua
+Engine\Gates.lua
+Engine\Targets.lua
+Engine\Dots.lua
+Engine\Trees.lua
+Engine\Queue.lua
+Engine\Interrupts.lua
+Engine\Defensives.lua
+Engine\Coatings.lua
+Engine\Precombat.lua
+Core\Diagnostics.lua
+Core\Share.lua
+Core\Probe.lua
+Core\Settings.lua
+Panel\Keys.lua
+Panel\Actions.lua
+Panel\AutoFill.lua
+Pixel\DiagnosticPixel.lua
+Panel\Grid.lua
+Panel\Reminders.lua
+Bridge\Model.lua
+UI\Options.lua
+UI\ShareWindow.lua
+UI\ShareReminder.lua
+UI\BlizzardBar.lua
+UI\MinimapButton.lua
+Core\Commands.lua
+Core\Events.lua
