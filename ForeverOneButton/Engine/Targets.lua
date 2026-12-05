@@ -12,6 +12,9 @@
 --     suggested instead;
 --   * "A more powerful spell is already active" (someone else's stronger
 --     buff): the spell waits STRONGER_HOLD_SECONDS on every target;
+--   * "You can't do that yet" (a reactive ability such as Revenge whose
+--     block, dodge or parry has run out while the client still calls it
+--     usable): the spell waits NOT_YET_HOLD_SECONDS on every target;
 --   * Pick Pocket or Sap tried on a target (cast or refused): the stealth
 --     opener is not published on the pixel for that target (OpenerHeld), so
 --     it never starts a fight the player did not choose.
@@ -83,6 +86,7 @@ end
 local refused = {} -- [target key] = {[rank-1 id] = true}
 local behind = {}  -- [rank-1 id] = {guid = GUID or nil, epoch = target epoch}
 local stronger = {} -- [rank-1 id] = GetTime() until which a stronger aura blocks it
+local notYet = {} -- [rank-1 id] = GetTime() until which a refused reactive ability waits
 local targetEpoch = 0 -- bumped on every target change
 local openerHeldOn -- GUID of the target of the last Pick Pocket / Sap
 
@@ -111,6 +115,7 @@ function Targets.Allows(spellID)
     local creature, key = Target()
     if key and refused[key] and refused[key][base] then return false end
     if stronger[base] and GetTime() < stronger[base] then return false end
+    if notYet[base] and GetTime() < notYet[base] then return false end
     local held = behind[base]
     if held and held.epoch == targetEpoch and (held.guid == nil or held.guid == TargetGUID())
         and (held.untilAt == nil or GetTime() < held.untilAt) then
@@ -159,9 +164,24 @@ function Targets.HoldStronger(spellID)
     ns.Log("refused", spellID, "stronger")
 end
 
+-- "You can't do that yet": a reactive ability (Revenge) whose block, dodge
+-- or parry has run out on the server while the client still calls it
+-- usable (logs of 2026-12-03/04: Revenge suggested 5.0-6.2 s after its
+-- last cast, refused, pressed again up to 3 times in 0.3 s). The client
+-- marks it unusable within a few hundredths of a second; the short hold
+-- covers that gap and is shorter than the 5 s window a new dodge opens.
+Targets.NOT_YET_HOLD_SECONDS = 1
+function Targets.HoldNotYet(spellID)
+    if not spellID then return end
+    notYet[ns.Ranks.Base(spellID)] = GetTime() + Targets.NOT_YET_HOLD_SECONDS
+    cachedAt = nil
+    ns.Log("refused", spellID, "notyet")
+end
+
 function Targets.Forget()
     wipe(refused)
     wipe(stronger)
+    wipe(notYet)
     wipe(behind)
     openerHeldOn = nil
     cachedAt = nil
@@ -185,6 +205,10 @@ end
 
 local function Stronger()
     return _G.SPELL_FAILED_AURA_BOUNCED or "A more powerful spell is already active"
+end
+
+local function NotYet()
+    return _G.SPELL_FAILED_CASTER_AURASTATE or "You can't do that yet"
 end
 
 -- Holds the spell back on the current target only (positional refusal),
@@ -214,7 +238,7 @@ end
 -- A refusal says something about a living enemy only: on a corpse, a
 -- friendly or no target, "Invalid target" teaches nothing about the creature.
 -- kind: "refused" (the creature), "behind" (this target), "stronger" (a
--- buff, any target).
+-- buff, any target), "notyet" (a reactive ability, any target, briefly).
 -- An error of another kind ("Not enough rage") explains the failed cast
 -- that comes with it: that cast is not paired with a refusal message
 -- arriving for something else in the same moment.
@@ -231,6 +255,8 @@ local function Pair()
             else
                 Targets.HoldStronger(failedSpell)
             end
+        elseif kind == "notyet" then
+            Targets.HoldNotYet(failedSpell)
         elseif ns.State.TargetAttackable() then
             if kind == "behind" then Targets.RefuseHere(failedSpell) else Targets.Refuse(failedSpell, Targets.Key()) end
         end
@@ -273,6 +299,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
             kind = "behind"
         elseif message == Stronger() then
             kind = "stronger"
+        elseif message == NotYet() then
+            kind = "notyet"
         elseif RefusalMessages()[message] then
             kind = "refused"
         else

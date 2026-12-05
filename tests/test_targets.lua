@@ -122,6 +122,28 @@ H.now = H.now + T.STRONGER_HOLD_SECONDS + 1
 Fresh()
 H.Equal(T.Allows(SEAL), nil, "stronger aura: asked again after the hold")
 
+-- A reactive ability whose block, dodge or parry has run out (logs of
+-- 2026-12-03/04: Revenge refused, then pressed again up to 3 times in
+-- 0.3 s): held briefly on every target, then asked again. Fresh() moves
+-- the clock by a whole hold, so these steps are short.
+local function Soon() H.now = H.now + 0.05 end
+T.Forget()
+H.Fire("UNIT_SPELLCAST_FAILED", "player", "cast-n1", STRIKE)
+H.Fire("UI_ERROR_MESSAGE", 57, "You can't do that yet")
+Soon()
+H.Equal(T.Allows(STRIKE), false, "not yet: held")
+H.units.target.guid = "Creature-0-1-2-3-779-0000000011"
+H.Fire("PLAYER_TARGET_CHANGED")
+Soon()
+H.Equal(T.Allows(STRIKE), false, "not yet: held on another target too")
+H.now = H.now + T.NOT_YET_HOLD_SECONDS
+H.Equal(T.Allows(STRIKE), nil, "not yet: asked again after the hold")
+T.Forget()
+H.Fire("UNIT_SPELLCAST_FAILED", "player", "cast-n2", STRIKE)
+H.Fire("UI_ERROR_MESSAGE", 62, "Ability is not ready yet.")
+Soon()
+H.Equal(T.Allows(STRIKE), nil, "global cooldown refusal: not held")
+
 -- A refusal message that belongs to something else is not paired with a
 -- cast that failed for its own reason in the same moment.
 T.Forget()

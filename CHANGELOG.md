@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.18 - 2026-12-05
+
+### Fixed
+
+- **Revenge** is no longer asked for again and again when the game refuses
+  it because the block, dodge or parry that allows it has just run out. It
+  comes back as soon as it can be used again.
+
 ## 1.2.17 - 2026-11-29
 
 ### Fixed
