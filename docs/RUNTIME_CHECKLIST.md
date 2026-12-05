@@ -279,6 +279,18 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   of you." con il bersaglio in mischia ma alle spalle (Sunder Armor 90, una
   raffica di 60 in 9,3 s): non riguardano la distanza. "Item is not ready
   yet." (19) è un oggetto usato senza che fosse proposto.
+- 2026-12-05, Revenge (1.2.18). Nei log del 3 e 4 dicembre (1.2.17,
+  Guerriero protection in leveling, 53 combattimenti) Revenge era rifiutato
+  13 volte con "You can't do that yet": proposto 5,0-6,2 s dopo l'ultimo
+  lancio, quando il blocco, la schivata o la parata che lo abilita era già
+  scaduto; fino a 3 rifiuti in 0,3 s prima che il client lo desse non
+  usabile. Correzione in 1.2.18: dopo quel rifiuto la spell aspetta 1 s su
+  ogni bersaglio, riga `refused|<id>|notyet`. Verificata nel log delle
+  14:59 (1.2.18, 29 combattimenti, 28 minuti): un solo rifiuto, riga
+  `refused|7379|notyet`, nessun'altra pressione di Revenge per 1,05 s
+  (nel frattempo lanciati Shield Block, Sunder Armor e Cleave), poi Revenge
+  di nuovo in posizione 1 e lanciato a +1,75 s. Chiusa. Il primo rifiuto
+  resta: la finestra della schivata non si può leggere.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
