@@ -291,6 +291,12 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   (nel frattempo lanciati Shield Block, Sunder Armor e Cleave), poi Revenge
   di nuovo in posizione 1 e lanciato a +1,75 s. Chiusa. Il primo rifiuto
   resta: la finestra della schivata non si può leggere.
+- 2026-12-07, Concussion Blow (1.2.19). Nei battleground del 7 dicembre
+  (1.2.18, Guerriero protection) Concussion Blow non era in nessuna lista:
+  premuto solo a mano, 5 volte. Aggiunto in 1.2.19 contro un giocatore
+  sicuramente in mischia, su un mob solo se elite. Verificato nel log delle
+  17:00 (circa 91 minuti di battleground): 60 lanci, uno ogni 45-50 s, cioè
+  appena pronto. Chiusa.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

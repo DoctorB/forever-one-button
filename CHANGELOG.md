@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.19 - 2026-12-07
+
+### Added
+
+- **Concussion Blow** for Protection Warriors. Against players it is
+  suggested whenever it is ready and the player is in melee range. Against
+  creatures it is used on elites only.
+
 ## 1.2.18 - 2026-12-05
 
 ### Fixed

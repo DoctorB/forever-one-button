@@ -17,7 +17,7 @@ local GATES = {
 -- must still be a rank-1 ID of the imported rank chains.
 local EXTRA_ABILITIES = {
     ROGUE = {[8647] = "Expose Armor"},
-    WARRIOR = {[355] = "Taunt", [1161] = "Challenging Shout", [676] = "Disarm"},
+    WARRIOR = {[355] = "Taunt", [1161] = "Challenging Shout", [676] = "Disarm", [12809] = "Concussion Blow"},
 }
 
 local function CheckGates(gates, label, abilities)
@@ -522,6 +522,20 @@ H.Equal(s.entries[1].id, 71, "2 s without Hamstring: back to Defensive Stance")
 H.activeForm = 2
 H.spells[1715].usable, H.spells[676].usable = false, true
 Melee(true)
+
+-- Concussion Blow: on a player surely in melee; on creatures elites only.
+H.known[12809] = true
+H.spells[12809] = {name = "Concussion Blow", inRange = true, usable = true}
+H.now = H.now + 30
+H.Equal(Head(), 12809, "player in melee: Concussion Blow")
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "c1", 12809)
+H.spells[12809].usable = false -- cooling down
+H.Check(Head() ~= 12809, "Concussion Blow cooling down: not shown")
+H.spells[12809].usable = true
+Melee(false)
+H.Check(Head() ~= 12809, "player out of melee: no Concussion Blow")
+Melee(true)
+H.known[12809], H.spells[12809] = nil, nil
 
 -- Disarm: a melee class player while the player's health is below 60 %.
 H.now = H.now + 30
