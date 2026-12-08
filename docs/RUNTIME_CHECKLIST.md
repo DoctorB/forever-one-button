@@ -301,7 +301,10 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   (1.2.19, 70 minuti di PvE in gruppo) Concussion Blow mai proposto contro i
   mob: la seconda voce (elite) non era marcata `again` e la coda la
   scartava. Corretta in 1.2.20 con un test. Pubblicata senza prova in
-  gioco: da verificare un elite con Concussion Blow proposto e lanciato.
+  gioco; verificata nel log di ARIANOLOVER delle 14:56 (codice 1.2.20, 44
+  combattimenti, 157 minuti): la voce elite compare dopo Revenge, pronta 3
+  volte, proposta e lanciata 2 volte (192908, 193407); su mob normali
+  sempre in attesa. Chiusa.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
