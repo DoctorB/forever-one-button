@@ -118,6 +118,11 @@ H.units.target.guid = "Creature-0-1-2-3-777-0000000009"
 H.Fire("PLAYER_TARGET_CHANGED")
 Fresh()
 H.Equal(T.Allows(SEAL), false, "stronger aura: held on another target too")
+-- No enemy targeted (ARIANOLOVER log of 2026-12-08: Battle Shout refused
+-- 149 times, the hold skipped without an attackable target).
+H.units.target.attackable = false
+H.Check(not Has(SEAL), "stronger aura: held with no enemy targeted too")
+H.units.target.attackable = true
 H.now = H.now + T.STRONGER_HOLD_SECONDS + 1
 Fresh()
 H.Equal(T.Allows(SEAL), nil, "stronger aura: asked again after the hold")

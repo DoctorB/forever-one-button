@@ -129,6 +129,17 @@ function Targets.Allows(spellID)
     return false
 end
 
+-- True while a hold that does not depend on the target is running: a
+-- stronger buff of someone else, or a reactive ability just refused. The
+-- queue applies it with no enemy targeted too (ARIANOLOVER log of
+-- 2026-12-08: with no attackable target the hold was skipped, and Battle
+-- Shout was refused 149 times, up to every 0.1 s).
+function Targets.Held(spellID)
+    local base = ns.Ranks.Base(spellID)
+    local now = GetTime()
+    return (stronger[base] ~= nil and now < stronger[base]) or (notYet[base] ~= nil and now < notYet[base])
+end
+
 function Targets.Refuse(spellID, key)
     if not (spellID and key) then return end
     refused[key] = refused[key] or {}

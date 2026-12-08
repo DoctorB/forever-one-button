@@ -305,6 +305,13 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   combattimenti, 157 minuti): la voce elite compare dopo Revenge, pronta 3
   volte, proposta e lanciata 2 volte (192908, 193407); su mob normali
   sempre in attesa. Chiusa.
+- 2026-12-08, buff più forte senza bersaglio (1.2.21). Nel log di
+  ARIANOLOVER delle 17:14 (1.2.20, protection in gruppo, 53 minuti) Battle
+  Shout rifiutato 149 volte con "A more powerful spell is already active",
+  a raffiche ogni 0,1 s: l'attesa di 60 s valeva solo con un nemico
+  attaccabile come bersaglio. Corretta in 1.2.21 (`Targets.Held` nella
+  coda, anche per l'attesa breve di Revenge) con un test. Pubblicata senza
+  prova in gioco: da verificare un solo rifiuto per minuto.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

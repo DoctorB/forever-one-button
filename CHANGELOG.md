@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.21 - 2026-12-08
+
+### Fixed
+
+- **Battle Shout** (and other buffs) is no longer asked for again and again
+  when a stronger version from someone else is already active and you
+  have no enemy targeted. It waits a minute before trying again, as it
+  already did with an enemy targeted.
+
 ## 1.2.20 - 2026-12-08
 
 ### Fixed

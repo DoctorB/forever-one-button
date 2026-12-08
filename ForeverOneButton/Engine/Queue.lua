@@ -231,6 +231,7 @@ function Queue.Build(previous)
             and not (first == ATTACK_SPELL and attacking)
             and not Repeating(id)
             and not (ctx.targetAttackable and ns.Targets.Allows(id) == false)
+            and not ns.Targets.Held(id)
             and not (not ns.InCombat() and ns.Precombat.Offered(first)) then
             seen[first] = (seen[first] or 0) + 1
             if again then hasAgain[first] = true end
