@@ -554,6 +554,17 @@ H.units.target.guid = "mob-2"
 H.Fire("PLAYER_TARGET_CHANGED")
 H.activeForm = 1
 
+-- Concussion Blow on a creature: elites only (the second, `again` entry).
+H.known[12809] = true
+H.spells[12809] = {name = "Concussion Blow", inRange = true, usable = true}
+H.now = H.now + 1
+H.Check(not Ready(12809), "normal creature: no Concussion Blow")
+H.units.target.classification = "elite"
+H.now = H.now + 1
+H.Check(Ready(12809), "elite creature: Concussion Blow")
+H.units.target.classification = nil
+H.known[12809], H.spells[12809] = nil, nil
+
 -- UnitIsPlayer unreadable (battleground of 2026-11-22: the gate never
 -- answered): the GUID, then the instance type.
 local unitIsPlayer = UnitIsPlayer

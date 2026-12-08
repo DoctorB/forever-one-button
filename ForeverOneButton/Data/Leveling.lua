@@ -195,7 +195,9 @@ local warrior = {
             BLOODRAGE,
             e(23922, bashRage(20)),            -- Shield Slam
             e(6572, bashRage(5)),              -- Revenge (after a block, dodge or parry)
-            e(12809, elite(), notPlayer(), bashRage(15)), -- Concussion Blow on elites
+            -- Concussion Blow on elites: a second entry (`again`), used when
+            -- the player entry at the top waits, as it always does on a creature.
+            again(e(12809, elite(), notPlayer(), bashRage(15))),
             SHIELD_BLOCK,
             SUNDER_STACKS,                     -- Sunder Armor up to 5 (never on a player)
             e(772, dot(772), bashRage(10)),    -- Rend

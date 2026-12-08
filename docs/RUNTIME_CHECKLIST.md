@@ -297,6 +297,11 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   sicuramente in mischia, su un mob solo se elite. Verificato nel log delle
   17:00 (circa 91 minuti di battleground): 60 lanci, uno ogni 45-50 s, cioè
   appena pronto. Chiusa.
+- 2026-12-08, Concussion Blow sugli elite (1.2.20). Nel log di ARIANOLOVER
+  (1.2.19, 70 minuti di PvE in gruppo) Concussion Blow mai proposto contro i
+  mob: la seconda voce (elite) non era marcata `again` e la coda la
+  scartava. Corretta in 1.2.20 con un test. Pubblicata senza prova in
+  gioco: da verificare un elite con Concussion Blow proposto e lanciato.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

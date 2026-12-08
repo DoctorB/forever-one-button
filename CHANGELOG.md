@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.20 - 2026-12-08
+
+### Fixed
+
+- **Concussion Blow** is now also suggested against elite creatures, as
+  1.2.19 intended. Before, it was only suggested against players.
+
 ## 1.2.19 - 2026-12-07
 
 ### Added
