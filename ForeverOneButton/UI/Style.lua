@@ -123,6 +123,10 @@ function Style.Button(parent, label, width, height, kind, onClick)
     return button
 end
 
+-- Light knob on the gold track: on and off read at a glance (in game 2026-12-09
+-- the dark knob was hard to see).
+local KNOB_ON = { 0.98, 0.96, 0.90 }
+
 -- On/off switch: a 36x20 track with a knob, gold when on, grey when off.
 -- A CheckButton: the client flips the checked state on click, then OnClick
 -- runs; SetChecked from code must be followed by Style.SetSwitch to repaint.
@@ -132,7 +136,7 @@ function Style.Switch(parent, onClick)
     switch.isSwitch = true
     Style.Box(switch, P.track, P.track)
     switch.knob = switch:CreateTexture(nil, "ARTWORK")
-    switch.knob:SetSize(14, 14)
+    switch.knob:SetSize(16, 16)
     local hover = switch:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.08)
@@ -149,12 +153,12 @@ function Style.SetSwitch(switch, on)
     on = on and true or false
     switch:SetChecked(on)
     Style.Repaint(switch, on and P.gold or P.track, on and P.gold or P.track)
-    Paint(switch.knob, on and P.ink or P.dim)
+    Paint(switch.knob, on and KNOB_ON or P.dim)
     switch.knob:ClearAllPoints()
     if on then
-        switch.knob:SetPoint("RIGHT", switch, "RIGHT", -3, 0)
+        switch.knob:SetPoint("RIGHT", switch, "RIGHT", -2, 0)
     else
-        switch.knob:SetPoint("LEFT", switch, "LEFT", 3, 0)
+        switch.knob:SetPoint("LEFT", switch, "LEFT", 2, 0)
     end
 end
 

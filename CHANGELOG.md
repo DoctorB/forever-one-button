@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.23 - 2026-12-09
+
+### Fixed
+
+- Options window: no more cut-off text under "Cells", and the on/off
+  switches are easier to read at a glance.
+
 ## 1.2.22 - 2026-12-09
 
 ### Changed

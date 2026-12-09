@@ -22,7 +22,7 @@ local LABELS = {
     queueDepth = "Numbered moves",
 }
 local NUMERIC_SUBS = {
-    slots = "How many the grid shows",
+    slots = "Cells shown",
     columns = "Cells in each row",
     cellSize = "Edge of each cell",
     spacing = "Gap between cells",
