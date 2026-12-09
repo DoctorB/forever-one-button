@@ -161,6 +161,16 @@ function State.TargetIsElite()
     return ELITE[classification] == true
 end
 
+-- Target at least `levels` levels above the player (a "??" level counts):
+-- true, false, or nil when unreadable.
+function State.TargetLevelsAbove(levels)
+    local target = Plain(Call(UnitLevel, "target"))
+    if target == -1 then return true end
+    local player = Plain(Call(UnitLevel, "player"))
+    if type(target) ~= "number" or type(player) ~= "number" then return nil end
+    return target - player >= levels
+end
+
 -- Enemies engaged with the player: hostile nameplates with a threat entry.
 -- 0 when nameplates are off: callers read that as "one target".
 local enemyCount, enemyAt = 0, -1

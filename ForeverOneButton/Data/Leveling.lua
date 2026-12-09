@@ -24,6 +24,7 @@ local function targetsAtLeast(n) return {t = "targets", op = ">=", n = n} end
 local function execute(pct) return {t = "execute", op = "<", pct = pct or 20} end
 local function targetAtLeast(pct) return {t = "execute", op = ">=", pct = pct} end
 local function elite() return {t = "elite"} end
+local function hard() return {t = "hard"} end
 local function healthAbove(pct) return {t = "health", op = ">", pct = pct} end
 local function healthBelow(pct) return {t = "health", op = "<", pct = pct} end
 local function combo(op, n) return {t = "resource", res = "combo_points", op = op, n = n} end
@@ -51,6 +52,19 @@ local function e(id, ...) return {id = id, gates = {...}} end
 -- Warrior ----------------------------------------------------------------
 local BATTLE_SHOUT = e(6673, buffMissing(6673, 120))
 local BLOODRAGE = e(2687, rageBelow(30), healthAbove(50))
+-- Long cooldowns and damage racials: hard fights only (elites, bosses,
+-- players, 2 or more enemies, a target 3 or more levels above), with the
+-- enemy in melee, so they are not spent running in or on an easy kill.
+local function burst(id) return e(id, hard(), near(5)) end
+local RACIALS = {
+    burst(20572),                              -- Blood Fury
+    burst(20554),                              -- Berserking
+    burst(1259799),                            -- Elune's Light
+    burst(1259813),                            -- Eureka!
+}
+-- Reckless Swings (Forever Fury talent, costs health): only short of rage,
+-- above half health, with the enemy in melee and not about to die.
+local RECKLESS_SWINGS = e(1329555, rageBelow(10), healthAbove(50), near(5), targetAtLeast(20))
 -- Heroic Strike: early, whenever affordable (it comes after Rend, Sunder and
 -- Thunder Clap in the lists); once Bloodthirst or Mortal Strike is known,
 -- only the excess. In game (2026-10-16, level 13) a 20-rage threshold left
@@ -115,8 +129,10 @@ local SUNDER_THREAT = e(7386, inGroup(), notPlayer(), bashRage(15))
 -- 2026-11-22: in the first Warsong Gulch log Sunder took about half the
 -- rage spent; once per player it still opened 29 of the fights against a
 -- new player in the fifth battleground). The rage goes to Revenge, Rend
--- and Heroic Strike.
-local SUNDER_STACKS = e(7386, stacksBelow(7386, 5), notPlayer(), bashRage(15))
+-- and Heroic Strike. Five only on elites and bosses or in a group, where
+-- the fight lasts; alone against an ordinary enemy one application.
+local SUNDER_STACKS = e(7386, stacksBelow(7386, 5), any(elite(), inGroup(), stacksBelow(7386, 1)),
+    notPlayer(), bashRage(15))
 SUNDER_THREAT.again = true
 -- Enemies on someone else in the group (owner request 2026-11-16, e.g. four
 -- mobs with one targeted): threat on all of them without a target change.
@@ -139,6 +155,8 @@ local warrior = {
     arms = {
         st = {
             HAMSTRING, BATTLE_SHOUT, BLOODRAGE,
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
+            e(12292, targetsAtLeast(2), near(5)), -- Sweeping Strikes
             e(5308, execute()),                -- Execute
             e(7384),                           -- Overpower (after a dodge)
             e(12294),                          -- Mortal Strike
@@ -152,7 +170,10 @@ local warrior = {
             e(2457, buffMissing(2457)),        -- Battle Stance
         },
         aoe = {
-            HAMSTRING, WARRIOR_AOE_HEAD[1], WARRIOR_AOE_HEAD[2], WARRIOR_AOE_HEAD[3], WARRIOR_AOE_HEAD[4],
+            HAMSTRING, WARRIOR_AOE_HEAD[1], WARRIOR_AOE_HEAD[2],
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
+            e(12292, near(5)),                 -- Sweeping Strikes
+            WARRIOR_AOE_HEAD[3], WARRIOR_AOE_HEAD[4],
             e(5308, execute()), e(12294), WARRIOR_AOE_HEAD[5], WARRIOR_AOE_HEAD[6],
             e(7384), e(772, dot(772)), HEROIC_STRIKE,
             e(2457, buffMissing(2457)),
@@ -160,9 +181,10 @@ local warrior = {
     },
     fury = {
         st = {
-            HAMSTRING, BATTLE_SHOUT, BLOODRAGE,
-            e(12328),                          -- Death Wish
-            e(1719),                           -- Recklessness (Berserker Stance)
+            HAMSTRING, BATTLE_SHOUT, BLOODRAGE, RECKLESS_SWINGS,
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
+            burst(12328),                      -- Death Wish
+            burst(1719),                       -- Recklessness (Berserker Stance)
             e(5308, execute()),                -- Execute
             e(23881),                          -- Bloodthirst
             e(1680, onCooldown(23881)),        -- Whirlwind while Bloodthirst cools down
@@ -175,8 +197,10 @@ local warrior = {
             e(2458, buffMissing(2458)),        -- Berserker Stance (Battle Stance until learned)
         },
         aoe = {
-            HAMSTRING, WARRIOR_AOE_HEAD[1], WARRIOR_AOE_HEAD[2], WARRIOR_AOE_HEAD[3], WARRIOR_AOE_HEAD[4],
-            e(12328), e(1719),                 -- Death Wish, Recklessness
+            HAMSTRING, WARRIOR_AOE_HEAD[1], WARRIOR_AOE_HEAD[2], RECKLESS_SWINGS,
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
+            WARRIOR_AOE_HEAD[3], WARRIOR_AOE_HEAD[4],
+            burst(12328), burst(1719),         -- Death Wish, Recklessness
             e(5308, execute()), e(23881), WARRIOR_AOE_HEAD[5], WARRIOR_AOE_HEAD[6],
             e(772, dot(772)), HEROIC_STRIKE,
             e(2458, buffMissing(2458)),
@@ -193,6 +217,7 @@ local warrior = {
             TAUNT, CHALLENGING_SHOUT, THUNDER_CLAP_FREE, DEMO_SHOUT_FREE,
             e(6673, buffMissing(6673, 120), bashRage(10)), -- Battle Shout
             BLOODRAGE,
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
             e(23922, bashRage(20)),            -- Shield Slam
             e(6572, bashRage(5)),              -- Revenge (after a block, dodge or parry)
             -- Concussion Blow on elites: a second entry (`again`), used when
@@ -218,6 +243,7 @@ local warrior = {
             PVP_HEAD[1], PVP_HEAD[2], PVP_HEAD[3], PVP_HEAD[4], PVP_HEAD[5],
             TAUNT, CHALLENGING_SHOUT, THUNDER_CLAP_FREE, DEMO_SHOUT_FREE,
             e(6673, buffMissing(6673, 120), bashRage(10)), BLOODRAGE,
+            RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
             again(e(6343, bashRage(20))),      -- Thunder Clap
             again(e(1160, dot(1160), bashRage(10))), -- Demoralizing Shout
             e(6572, bashRage(5)), e(23922, bashRage(20)),

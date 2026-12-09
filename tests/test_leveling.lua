@@ -10,14 +10,15 @@ local GATES = {
     stack = true, starved = true, health = true, resource = true, known = true, near = true,
     all = true, stealth = true, unconfirmed = true, execute = true, totem = true, tick = true,
     fleeing = true, since = true, elite = true, reserve = true, group = true, loose = true, free = true,
-    player = true, class = true, stanceRage = true, queued = true,
+    player = true, class = true, stanceRage = true, queued = true, hard = true,
 }
 
 -- Abilities the leveling lists use beyond the imported class abilities; each
 -- must still be a rank-1 ID of the imported rank chains.
 local EXTRA_ABILITIES = {
     ROGUE = {[8647] = "Expose Armor"},
-    WARRIOR = {[355] = "Taunt", [1161] = "Challenging Shout", [676] = "Disarm", [12809] = "Concussion Blow"},
+    WARRIOR = {[355] = "Taunt", [1161] = "Challenging Shout", [676] = "Disarm", [12809] = "Concussion Blow",
+        [1329555] = "Reckless Swings"},
 }
 
 local function CheckGates(gates, label, abilities)
@@ -151,11 +152,14 @@ H.now = H.now + ns.State.FLEE_WINDOW -- no flight left for the cases below
 
 -- Level 40 with Death Wish: the burst cue works on the leveling list too
 -- (it leads the ready entries here, so it stays at position 1, marked).
+-- Death Wish waits for a hard fight: an elite here.
 H.known[12328], H.spells[12328] = true, {name = "Death Wish", inRange = true}
 H.units.player.level = 40
+H.units.target.classification = "elite"
 H.now = H.now + 1
 s = ns.Queue.Build(nil)
 H.Check(s.entries[1].id == 12328 and s.entries[1].burst, "Death Wish marked as burst")
+H.units.target.classification = nil
 H.known[12328] = nil
 
 -- Level 60: the imported list.

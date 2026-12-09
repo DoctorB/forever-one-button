@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.24 - 2026-12-09
+
+### Changed
+
+- **Warrior, long cooldowns**: Death Wish, Recklessness and the damage
+  racials (Blood Fury, Berserking, Elune's Light, Eureka!) wait for a
+  fight that needs them (an elite or boss, a player, two or more enemies,
+  or an enemy three or more levels above you) and for the enemy to be in
+  melee, so they are ready for the pull that matters.
+- **Arms**: Sweeping Strikes is suggested with two or more enemies in
+  melee.
+- **Fury**: Reckless Swings is suggested when you are short of rage, above
+  half health and in melee, never on an enemy about to die.
+- **Protection, alone**: Sunder Armor goes to five stacks only on elites
+  and bosses; an ordinary enemy gets one, and the rage goes to your
+  attacks. In a group nothing changes.
+
 ## 1.2.23 - 2026-12-09
 
 ### Fixed

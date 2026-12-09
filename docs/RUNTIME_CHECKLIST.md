@@ -324,6 +324,18 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   rotella e tasti mouse 3-5), Esc e chiusura all'inizio del
   combattimento, pannello del pixel, finestra /fob share con le due
   caselle a riga singola (Ctrl+A / Ctrl+C) e "I sent it".
+- 2026-12-09, warrior in leveling (1.2.24): Death Wish, Recklessness e
+  le racial di danno (Blood Fury, Berserking, Elune's Light, Eureka!) solo
+  nei combattimenti duri (elite o boss, giocatore, 2 o più nemici, bersaglio
+  di 3 o più livelli sopra) e con il nemico in mischia; Sweeping Strikes
+  per Arms con 2 o più nemici in mischia; Reckless Swings (Fury) con meno di
+  10 di rabbia, salute sopra il 50 %, nemico in mischia e sopra il 20 %;
+  Sunder Armor per Protection fino a 5 solo su elite o in gruppo, da solo
+  contro un mob normale una volta. Gate nuovo `hard`, test
+  `tests/test_warrior_burst.lua`. Pubblicata senza prova in gioco. Da
+  verificare: Death Wish non proposto su un mob normale del proprio
+  livello, proposto su un elite in mischia; Reckless Swings mai sotto metà
+  salute; un solo Sunder sui mob normali da soli.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

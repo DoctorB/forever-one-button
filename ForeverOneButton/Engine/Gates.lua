@@ -110,6 +110,14 @@ local EVALUATE = {
     -- Elite or boss target. Unlike the other gates an unknown answer
     -- blocks: the entry is only worth it where the fight is long.
     elite = function(g) return Neg(g, ns.State.TargetIsElite() == true) end,
+    -- A hard fight, where long cooldowns pay: an elite or boss, a player,
+    -- two or more enemies engaged, or a target three or more levels above.
+    -- Unknown blocks, as for `elite`.
+    hard = function(g, ctx)
+        local hard = ns.State.TargetIsElite() == true or ns.State.TargetIsPlayer() == true
+            or (ctx.enemies or 0) >= 2 or ns.State.TargetLevelsAbove(3) == true
+        return Neg(g, hard)
+    end,
     -- The target is a player character (PvP); unknown does not block.
     -- strict: unknown counts as not a player.
     player = function(g)
