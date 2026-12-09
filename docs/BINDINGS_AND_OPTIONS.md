@@ -35,16 +35,16 @@ spostate.
 | Situazione | Tasto effettivo |
 |---|---|
 | L'utente ha scelto un tasto | quel tasto |
-| L'utente ha rimosso il tasto (`Unbind`) | nessuno, nemmeno quello di default |
+| L'utente ha rimosso il tasto (link `Unbind`) | nessuno, nemmeno quello di default |
 | Altrimenti | default: celle 1–10 `SHIFT-1…SHIFT-0`, celle 11–20 `CTRL-SHIFT-1…CTRL-SHIFT-0` (schema di HCOneButton), celle 21–30 `CTRL-1…CTRL-0` (2026-11-25), salvo che l'utente abbia dato quel tasto a un'altra cella |
 
 | Operazione | Comando / UI | Regole |
 |---|---|---|
 | Assegnare | drag & drop sulla cella; `/fob assign <n> spell <id\|nome>`, `/fob assign <n> item <id>` | fuori combattimento; un'azione in una sola cella |
 | Svuotare | `Clear`; `/fob clear <n>` | fuori combattimento; esclude la spell dal riempimento automatico |
-| Tasto | `Bind` + tasto; `/fob bind <n> <tasto>` | normalizzato `CTRL-ALT-SHIFT-X`; rifiutati BUTTON1, BUTTON2, ESCAPE, modificatori da soli; tasto scelto per un'altra cella rifiutato; se è il default di un'altra cella, quella lo perde (segnalato) |
-| Nessun tasto | `Unbind`; `/fob unbind <n>` | — |
-| Tasto di default | `Default`; `/fob defaultkey <n>` | — |
+| Tasto | `Set key` + tasto; `/fob bind <n> <tasto>` | normalizzato `CTRL-ALT-SHIFT-X`; rifiutati BUTTON1, BUTTON2, ESCAPE, modificatori da soli; tasto scelto per un'altra cella rifiutato; se è il default di un'altra cella, quella lo perde (segnalato) |
+| Nessun tasto | link `Unbind` (visibile con il tasto di default); `/fob unbind <n>` | — |
+| Tasto di default | link `Default` (visibile dopo una modifica o senza tasto); `/fob defaultkey <n>` | — |
 | Elenco | pagina *Cells & keys* (`d` = default, `!` = binding WoW coperto, `auto`); `/fob bindings` | — |
 | Automatico | `/fob autofill on\|off\|now\|reset` | — |
 | Funzioni del motore | pagine *Combat* e *Reminders*; `/fob features` (elenco con i valori), `/fob feature <nome> on\|off\|<valore>` | nome senza distinzione di maiuscole; valori fuori dalla whitelist rifiutati, numeri riportati nei limiti |

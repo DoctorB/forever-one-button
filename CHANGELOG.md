@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.22 - 2026-12-09
+
+### Changed
+
+- **New look for the options and share windows**: a cleaner dark design
+  with on/off switches, -/+ buttons and short explanations under each
+  setting.
+- **Cells & keys**: one **Set key** button per cell. Next to it, **Clear**
+  empties a filled cell and one link gives back the default key or
+  removes it.
+
 ## 1.2.21 - 2026-12-08
 
 ### Fixed

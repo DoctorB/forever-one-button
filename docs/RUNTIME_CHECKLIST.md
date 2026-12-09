@@ -312,6 +312,18 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   attaccabile come bersaglio. Corretta in 1.2.21 (`Targets.Held` nella
   coda, anche per l'attesa breve di Revenge) con un test. Pubblicata senza
   prova in gioco: da verificare un solo rifiuto per minuto.
+- 2026-12-09, nuova grafica delle finestre opzioni e condivisione
+  (1.2.22): stile piatto scuro, interruttori al posto delle caselle, un
+  solo pulsante "Set key" per cella con i link "Clear" e
+  "Default"/"Unbind", impostazioni del pixel nel pannello "Pixel
+  settings" della pagina Layout. Pubblicata senza prova in gioco (nuovo
+  file `UI/Style.lua` nel TOC: riavviare il client, /reload non basta).
+  Da verificare: testi leggibili e non tagliati su tutte e quattro le
+  pagine, interruttori e -/+ che cambiano davvero le impostazioni, righe
+  figlie attenuate con il genitore spento, cattura del tasto (anche
+  rotella e tasti mouse 3-5), Esc e chiusura all'inizio del
+  combattimento, pannello del pixel, finestra /fob share con le due
+  caselle a riga singola (Ctrl+A / Ctrl+C) e "I sent it".
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

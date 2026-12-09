@@ -60,20 +60,21 @@ right-click locks or unlocks the grid; drag it along the minimap edge).
    (`/fob autofill reset` undoes this). Turn the fill off in the options or
    with `/fob autofill off`.
 2. **Keys.** Cells 1–10 use `SHIFT-1`…`SHIFT-0`, cells 11–20
-   `CTRL-SHIFT-1`…`CTRL-SHIFT-0` and cells 21–30 `CTRL-1`…`CTRL-0` by default. In *Cells & keys* press **Bind**
-   and a key to change one (Esc cancels), **Unbind** for no key, **Default** to
-   go back. A key used by another cell is refused. A key that also has a normal
+   `CTRL-SHIFT-1`…`CTRL-SHIFT-0` and cells 21–30 `CTRL-1`…`CTRL-0` by default. In *Cells & keys* press **Set key**
+   and a key to change one (Esc cancels). The link next to it is **Unbind**
+   (no key) while the cell has its default key, **Default** (go back) after a
+   change. A key used by another cell is refused. A key that also has a normal
    WoW binding is marked with `!`: the cell overrides it while the addon is
    loaded (by default `SHIFT-1`…`6` switch action bar pages).
-3. **Layout.** In *Layout & pixel*: number of cells (1–30, default 20 in 10
+3. **Layout.** In *Layout*: number of cells (1–30, default 20 in 10
    columns), columns, cell size, spacing, scale, how many queue positions are
    labelled, show/lock grid. The title bar above the grid moves it: right-click
    it to unlock, drag it with the left button, right-click again to lock. The
    position is saved and restored after /reload (out of combat only;
    `/fob reset` puts it back).
-4. **Pixel.** Show/hide it, unlock it to drag it by its yellow frame, lock it
+4. **Pixel.** In *Layout* → **Pixel settings**: show/hide it, unlock it to drag it by its yellow frame, lock it
    again. Keep it away from other UI.
-5. **Blizzard's bottom bar.** "Hide Blizzard's bottom bar" in *Layout & pixel*
+5. **Blizzard's bottom bar.** "Hide Blizzard's bottom bar" in *Layout*
    (or `/fob blizzardbar hide|show`) makes the main action bar, the micro menu
    and the bags invisible and click-through. The stance and experience bars
    stay; the action bar keys keep working. Applied out of combat.
@@ -201,7 +202,7 @@ again after either answer.
   data (all nine Forever classes have one).
 - **Gold frame missing but the strip shows `1: --`**: the suggested action is
   not on a cell: all the cells shown are used or you removed it. Show up to
-  30 cells in *Layout & pixel*. Drag it onto a cell.
+  30 cells in *Layout*. Drag it onto a cell.
 - **Cells stay empty**: `/fob status` shows the automatic fill state.
 - **Always the single-target list in a group fight**: enable enemy nameplates;
   engaged enemies are counted from them.

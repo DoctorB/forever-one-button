@@ -72,30 +72,46 @@ H.Equal(#ns.Options.NUMERIC_ORDER, 6, "six numeric options")
 H.Check(not ns.Settings.SetGridValue("spam", 1), "unknown option refused")
 H.Check(not ns.Settings.SetGridValue("pullTimer", 1), "unknown option refused")
 
--- Open the window and inventory its controls.
+-- Open the window and inventory its controls. The window is drawn with
+-- plain textures: switches for on/off settings, flat buttons whose caption
+-- is button.label.
 db.grid.slots = 12
 H.Check(ns.Options.Open(), "options open")
-local checks, buttons = 0, {}
-for _, f in ipairs(H.frames) do
-    if f.template == "UICheckButtonTemplate" then checks = checks + 1 end
-    if f.template == "UIPanelButtonTemplate" then buttons[#buttons + 1] = f end
+local function Caption(f) return f.label and f.label.text end
+local function InOptions(f)
+    while f do
+        if f == _G.ForeverOneButtonOptions then return true end
+        f = f.parent
+    end
+    return false
 end
--- Features page: a check box per boolean feature, -/+ per number.
+local switches, buttons = {}, {}
+for _, f in ipairs(H.frames) do
+    if InOptions(f) then H.Check(f.template == nil, "no Blizzard template in the options: " .. tostring(f.template)) end
+    if f.isSwitch then switches[#switches + 1] = f end
+    if f.type == "Button" and Caption(f) then buttons[#buttons + 1] = f end
+end
+-- Features page: a switch per boolean feature, -/+ per number.
 local featureChecks, featureNumbers = 0, 0
 for _, row in ipairs(ns.Options.FEATURE_ORDER) do
     local kind = ns.Settings.FEATURES[row[1]].kind
     if kind == "boolean" then featureChecks = featureChecks + 1 elseif kind == "number" then featureNumbers = featureNumbers + 1 end
 end
-H.Equal(checks, 8 + featureChecks, "grid shown/locked, pixel shown/locked/combat only, Blizzard bar, minimap button, automatic fill, features")
+H.Equal(#switches, 8 + featureChecks, "grid shown/locked, pixel shown/locked/combat only, Blizzard bar, minimap button, automatic fill, features")
+for _, s in ipairs(switches) do H.Equal(s.type, "CheckButton", "a switch keeps the checked state of a check button") end
 local labels = {}
-for _, b in ipairs(buttons) do labels[b.text] = (labels[b.text] or 0) + 1 end
-H.Equal(labels["Bind"], ns.MAX_SLOTS, "one Bind per cell")
-H.Equal(labels["Unbind"], ns.MAX_SLOTS, "one Unbind per cell")
+for _, b in ipairs(buttons) do local t = Caption(b); labels[t] = (labels[t] or 0) + 1 end
+H.Equal(labels["Set key"], ns.MAX_SLOTS, "one Set key per cell")
 H.Equal(labels["Clear"], ns.MAX_SLOTS, "one Clear per cell")
-H.Equal(labels["Default"], ns.MAX_SLOTS, "one Default key per cell")
+local keyLinks = {}
+for _, b in ipairs(buttons) do if b.keyLink then keyLinks[b.keyLink] = b end end
+H.Equal(#keyLinks, ns.MAX_SLOTS, "one Default/Unbind link per cell")
 H.Equal(labels["-"], 6 + featureNumbers, "six layout decrement buttons plus the feature numbers")
 H.Equal(labels["1-15"], 1, "first cell group button")
 H.Equal(labels["16-30"], 1, "second cell group button")
+H.Equal(labels["Pixel settings"], 1, "pixel settings behind one button")
+H.Equal(labels["Reset pixel position"], 1, "pixel position reset kept")
+H.Equal(labels["Reset grid layout"], 1, "grid layout reset kept")
 for text in pairs(labels) do
     H.Check(not text:lower():find("spam") and not text:lower():find("pull") and not text:lower():find("priorit"), "no excluded control: " .. text)
 end
@@ -114,14 +130,30 @@ for index, extent in ipairs(ns.Options.pageExtents) do
         string.format("page %d fits: %d <= %d", index, extent, ns.Options.PAGE_HEIGHT))
 end
 
--- Key capture through the Bind button.
+-- A switch drives its setting: the client flips the checked state, then
+-- OnClick runs.
+local function Toggle(switch)
+    switch:SetChecked(not switch:GetChecked())
+    switch:Click()
+end
+local burstSwitch
+for _, s in ipairs(switches) do if s.feature == "burstCue" then burstSwitch = s end end
+H.Equal(burstSwitch:GetChecked(), true, "burst cue switch on")
+Toggle(burstSwitch)
+H.Equal(ns.Settings.Feature("burstCue"), false, "switch turns the feature off")
+H.Equal(burstSwitch.knob.color[1] < 0.5, true, "knob painted for off")
+Toggle(burstSwitch)
+H.Equal(ns.Settings.Feature("burstCue"), true, "and on again")
+
+-- Key capture through the Set key button.
 H.spells[5] = {name = "Five"}
-local bind3
-for _, b in ipairs(buttons) do if b.text == "Bind" then bind3 = bind3 or {}; bind3[#bind3 + 1] = b end end
+local bind3 = {}
+for _, b in ipairs(buttons) do if Caption(b) == "Set key" then bind3[b.cellSlot] = b end end
 bind3[3]:Click()
 local capture = _G.ForeverOneButtonKeyCapture
 H.Check(capture.shown, "capture shown")
 H.Equal(capture.keyboard, true, "capture takes the keyboard")
+H.Equal(capture.propagate, false, "keys do not reach the game while capturing")
 capture.scripts.OnKeyDown(capture, "LSHIFT")
 H.Check(capture.shown, "bare modifier ignored")
 H.ctrl = true
@@ -136,10 +168,42 @@ bind3[7]:Click()
 capture.scripts.OnMouseWheel(capture, 1)
 H.Equal(db.keys[7], "MOUSEWHEELUP", "mouse wheel captured")
 
--- Readability: every row has a tooltip, enums show readable names, keys
--- are written for players, the open tab is marked.
+-- The key link: "Default" after a change, "Unbind" on the default key;
+-- Unbind leaves the cell without a key, Default gives the default back.
+H.Equal(Caption(keyLinks[3]), "Default", "changed key: the link gives the default back")
+keyLinks[3]:Click()
+H.Equal(db.keys[3], nil, "Default restored the default key")
+H.Equal(Caption(keyLinks[3]), "Unbind", "default key: the link removes it")
+keyLinks[3]:Click()
+H.Equal(ns.Settings.KeyFor(3), nil, "Unbind left the cell without a key")
+H.Equal(Caption(keyLinks[3]), "Default", "no key: the link gives the default back")
+keyLinks[3]:Click()
+H.Equal(ns.Settings.KeyFor(3), "SHIFT-3", "default key back")
+-- Clear shows only on a filled cell and empties it.
+local clears = {}
+for _, b in ipairs(buttons) do if Caption(b) == "Clear" then clears[#clears + 1] = b end end
+H.Check(clears[2].shown and not clears[3].shown, "Clear only on filled cells")
+clears[2]:Click()
+H.Equal(ns.Settings.Char().cells[2], nil, "Clear empties the cell")
+
+-- Pixel settings open in a panel from the Layout footer and close with
+-- another page.
+ns.Options.ShowPage(1)
+local pixelButton, pixelPanel
+for _, b in ipairs(buttons) do if Caption(b) == "Pixel settings" then pixelButton = b end end
+for _, b in ipairs(buttons) do if Caption(b) == "Reset pixel position" then pixelPanel = b.parent end end
+H.Check(not pixelPanel.shown, "pixel panel closed at first")
+pixelButton:Click()
+H.Check(pixelPanel.shown, "pixel settings open")
+ns.Options.ShowPage(2)
+H.Check(not pixelPanel.shown, "pixel panel closes with another page")
+
+-- Readability: every row has a tooltip and a short line under it, enums
+-- show readable names, keys are written for players, the open tab is marked.
 for _, row in ipairs(ns.Options.FEATURE_ORDER) do
     H.Check(type(row[3]) == "string" and row[3] ~= "", "tooltip text for " .. row[1])
+    local sub = ns.Options.FEATURE_SUBS[row[1]]
+    H.Check(type(sub) == "string" and sub ~= "" and #sub <= 60, "short line for " .. row[1])
     if row[4] then H.Check(ns.Settings.FEATURES[row[4]] ~= nil, "parent exists for " .. row[1]) end
     local spec = ns.Settings.FEATURES[row[1]]
     if spec.kind == "enum" then
@@ -153,35 +217,40 @@ H.Equal(ns.Options.KeyText("BUTTON4"), "Mouse 4", "mouse key text")
 H.Equal(ns.Options.KeyText("SHIFT--"), "Shift--", "minus key text")
 ns.Options.ShowPage(4)
 H.Equal(ns.Options.currentPage, 4, "reminders page open")
-local tabCount, locked = 0, 0
+local tabCount, selected = 0, 0
 for _, b in ipairs(buttons) do
-    if b.marker then
+    if b.isTab then
         tabCount = tabCount + 1
-        if b.highlightLocked then locked = locked + 1 end
+        if b.selected then selected = selected + 1 end
     end
 end
 H.Equal(tabCount, 4, "four tabs")
-H.Equal(locked, 1, "only the open tab is highlighted")
--- Dependent rows: off parent greys the child row out.
+H.Equal(selected, 1, "only the open tab is marked")
+-- Enum rows show the value on their button and move to the next one.
+local styleButton
+for _, b in ipairs(buttons) do if b.isChoice and not styleButton then styleButton = b end end
+H.Check(Caption(styleButton):find("Kick first", 1, true) ~= nil, "interrupt style shows its value")
+styleButton:Click()
+H.Equal(ns.Settings.Feature("interruptMode"), "ccPrefer", "choice moves to the next value")
+ns.Settings.SetFeature("interruptMode", "kickPrefer")
+-- Dependent rows: off parent dims the child row and disables its control.
 ns.Settings.SetFeature("precombat", false)
 ns.Options.Refresh()
 local greyed, active = 0, 0
-for _, f in ipairs(H.frames) do
-    if f.template == "UICheckButtonTemplate" then
-        if f.enabled == false then greyed = greyed + 1 elseif f.enabled == true then active = active + 1 end
-    end
+for _, f in ipairs(switches) do
+    if f.enabled == false then greyed = greyed + 1 elseif f.enabled == true then active = active + 1 end
 end
-H.Equal(greyed, 8, "reminder row off: its eight check boxes greyed")
+H.Equal(greyed, 8, "reminder row off: its eight switches greyed")
 ns.Settings.SetFeature("precombat", true)
 ns.Options.Refresh()
 greyed = 0
-for _, f in ipairs(H.frames) do
-    if f.template == "UICheckButtonTemplate" and f.enabled == false then greyed = greyed + 1 end
+for _, f in ipairs(switches) do
+    if f.enabled == false then greyed = greyed + 1 end
 end
 H.Equal(greyed, 0, "all reminder rows active again")
 -- Top-off heal is off by default: its threshold buttons are greyed.
 local minusButtons = {}
-for _, b in ipairs(buttons) do if b.text == "-" then minusButtons[#minusButtons + 1] = b end end
+for _, b in ipairs(buttons) do if Caption(b) == "-" then minusButtons[#minusButtons + 1] = b end end
 H.Equal(minusButtons[#minusButtons].enabled, false, "top-off threshold greyed while top-off heal is off")
 ns.Settings.SetFeature("topoffHeal", true)
 ns.Options.Refresh()
@@ -189,7 +258,9 @@ H.Equal(minusButtons[#minusButtons].enabled, true, "top-off threshold active wit
 ns.Settings.SetFeature("topoffHeal", false)
 
 -- Entering combat closes the window and any capture.
+ns.Options.ShowPage(2)
 bind3[8]:Click()
+H.Check(capture.shown, "capture open before combat")
 H.inCombat = true
 H.Fire("PLAYER_REGEN_DISABLED")
 H.Check(not capture.shown and not ns.Options.IsShown(), "closed on combat")

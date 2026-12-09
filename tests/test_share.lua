@@ -81,6 +81,16 @@ C_EncodingUtil = nil
 H.Equal(ns.ShareWindow.Open(), true, "window opens")
 local window = _G.ForeverOneButtonShare
 H.Check(window:IsShown(), "shown")
+-- Flat window: no Blizzard templates; both boxes stay single-line edit
+-- boxes (a multi-line box stalls the client on long text).
+H.Equal(window.template, nil, "template-less window")
+for _, box in ipairs({window.url, window.line}) do
+    H.Equal(box.type, "EditBox", "edit box")
+    H.Equal(box.template, nil, "template-less edit box")
+    H.Equal(box.multiLine, nil, "single-line edit box")
+end
+H.Equal(window.line.text:sub(1, 6), "!FOB:1", "the line to copy is in the box")
+H.Equal(window.sent.label.text, "I sent it", "I sent it button")
 local shared = #ForeverOneButtonLog.entries
 window:Hide()
 H.Equal(#ForeverOneButtonLog.entries, shared, "closing keeps the log")

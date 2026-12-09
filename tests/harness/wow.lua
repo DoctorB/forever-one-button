@@ -97,7 +97,10 @@ function Region:GetText()
     end
     return self.text
 end
-function Region:SetTextColor() end
+function Region:SetTextColor(r, g, b) self.textColor = {r, g, b} end
+-- Font size changes (flat options style): the game font is always there.
+function Region:GetFont() return self.fontFile or "Fonts\\FRIZQT__.TTF", self.fontSize or 12, "" end
+function Region:SetFont(file, size, flags) self.fontFile, self.fontSize = file, size end
 function Region:SetJustifyH() end
 function Region:SetWordWrap() end
 
@@ -222,6 +225,7 @@ function Frame:GetText() return self.text end
 function Frame:SetAutoFocus(on) self.autoFocus = on end
 function Frame:SetFontObject(font) self.font = font end
 function Frame:SetMaxLetters(n) self.maxLetters = n end
+function Frame:SetMultiLine(on) self.multiLine = on end
 function Frame:HighlightText() self.highlighted = true end
 function Frame:SetFocus() self.focused = true end
 function Frame:ClearFocus() self.focused = false end
