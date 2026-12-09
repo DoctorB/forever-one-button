@@ -50,7 +50,7 @@ local refs = ns.Data.Defaults.rangeReferences
 for id, yards in pairs(refs) do
     H.known[id] = true
     H.spells[id] = H.spells[id] or {name = "probe " .. id}
-    H.spells[id].inRange = yards <= 5
+    H.spells[id].inRange = true -- in melee: every reference reaches
 end
 H.Equal(Id(), 20549, "War Stomp on a shielded cast in melee")
 ForeverOneButtonDB.features.interruptMode = "kickOnly"

@@ -413,26 +413,90 @@ function State.ControlLost()
     return false, full == nil and "?" or "full"
 end
 
--- Distance bracket from range references (Defaults.rangeReferences: spell ->
--- yards): true when a known reference of <= yards reaches the target, false
--- when one of >= yards does not, nil otherwise.
-function State.TargetWithin(yards)
-    if not (C_Spell and C_Spell.IsSpellInRange) then return nil end
+-- Distance to the target, from several sources that each prove a bound:
+-- * range references (Defaults.rangeReferences: spell -> yards): a reached
+--   reference proves "within" its yards; a missed one proves "beyond" them,
+--   except for references with a minimum range (Charge, Arcane Shot), which
+--   also miss a target that is too close;
+-- * WoW Forever reference items (C_Item.IsItemInRange; the items need not be
+--   owned), two per tier, which must agree;
+-- * the duel distance (CheckInteractDistance index 3): on WoW Forever it
+--   turns at 8 yards; true proves within 8, false beyond melee;
+-- * the swing range (C_SwingTimer, WoW Forever): within or beyond melee.
+-- Items and the duel distance count only for a live attackable target.
+-- When two sources contradict each other the distance is unknown.
+State.MIN_RANGE_REFERENCES = {[100] = true, [3044] = true}
+State.RANGE_ITEMS = {[5] = {8149, 15826}, [10] = {9606, 9618}}
+State.MELEE_YARDS = 5
+State.DUEL_YARDS = 8
+local DUEL_INDEX = 3
+local itemsRequested = {}
+
+local function ReadBool(fn, ...)
+    if not fn then return nil end
+    local value = Plain(Call(fn, ...))
+    if value == true or value == 1 then return true end
+    if value == false or value == 0 then return false end
+    return nil
+end
+
+local function ItemTier(ids)
+    local verdict
+    for _, itemID in ipairs(ids) do
+        local r = ReadBool(C_Item and C_Item.IsItemInRange, itemID, "target")
+        if r == nil then
+            if not itemsRequested[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+                itemsRequested[itemID] = true
+                Call(C_Item.RequestLoadItemDataByID, itemID)
+            end
+            return nil
+        end
+        if verdict ~= nil and r ~= verdict then return nil end
+        verdict = r
+    end
+    return verdict
+end
+
+local function Bounds()
     local within, beyond
-    for refID, refYards in pairs(ns.Data.Defaults.rangeReferences) do
-        local id = ns.Ranks.HighestKnown(refID)
-        if id then
-            local inRange = Plain(Call(C_Spell.IsSpellInRange, id, "target"))
-            if inRange ~= nil then
-                local reached = inRange == true or inRange == 1
-                if reached and refYards <= yards then within = true end
-                if not reached and refYards >= yards then beyond = true end
+    local function Within(yards) if not within or yards < within then within = yards end end
+    local function Beyond(yards) if not beyond or yards > beyond then beyond = yards end end
+    if C_Spell and C_Spell.IsSpellInRange then
+        for refID, refYards in pairs(ns.Data.Defaults.rangeReferences) do
+            local id = ns.Ranks.HighestKnown(refID)
+            if id then
+                local reached = ReadBool(C_Spell.IsSpellInRange, id, "target")
+                if reached == true then Within(refYards)
+                elseif reached == false and not State.MIN_RANGE_REFERENCES[refID] then Beyond(refYards) end
             end
         end
     end
-    if within then return true end
-    if beyond then return false end
+    local swing = C_SwingTimer and ReadBool(C_SwingTimer.IsTargetWithinSwingRange, 0)
+    if swing == true then Within(State.MELEE_YARDS) elseif swing == false then Beyond(State.MELEE_YARDS) end
+    if State.TargetAttackable() then
+        for yards, ids in pairs(State.RANGE_ITEMS) do
+            local r = ItemTier(ids)
+            if r == true then Within(yards) elseif r == false then Beyond(yards) end
+        end
+        local duel = ReadBool(CheckInteractDistance, "target", DUEL_INDEX)
+        if duel == true then Within(State.DUEL_YARDS) elseif duel == false then Beyond(State.MELEE_YARDS) end
+    end
+    if within and beyond and within <= beyond then return nil, nil end
+    return within, beyond
+end
+
+-- true when the target is surely within `yards`, false when surely beyond,
+-- nil when the sources cannot tell.
+function State.TargetWithin(yards)
+    local within, beyond = Bounds()
+    if within and within <= yards then return true end
+    if beyond and beyond >= yards then return false end
     return nil
+end
+
+-- The distance sources' bounds (diagnostics): within, beyond (nil = none).
+function State.TargetDistanceBounds()
+    return Bounds()
 end
 
 -- Player ------------------------------------------------------------------

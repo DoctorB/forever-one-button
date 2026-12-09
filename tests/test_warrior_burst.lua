@@ -76,6 +76,27 @@ Melee(true)
 H.units.player.power[RAGE] = 30
 H.Check(not Ready(1329555), "Reckless Swings: 30 rage, held")
 
+-- Thunder Clap on a target just out of melee but within 8 yards (fury list).
+H.known[6343], H.spells[6343] = true, {name = "Thunder Clap", inRange = true}
+H.Check(not Ready(6343), "one enemy in melee: no Thunder Clap")
+local duel, swing = nil, nil
+CheckInteractDistance = function(_, index) if index == 3 then return duel end end
+C_SwingTimer = {IsTargetWithinSwingRange = function() return swing end}
+Melee(false)
+H.Check(not Ready(6343), "out of melee, distance unknown: no Thunder Clap")
+duel, swing = true, false
+H.Check(Ready(6343), "beyond melee, within 8 yards: Thunder Clap")
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "c1", 100)
+H.Check(not Ready(6343), "right after Charge: no Thunder Clap")
+H.Advance(2)
+H.Check(Ready(6343), "2 s after Charge: Thunder Clap")
+duel = false
+H.Check(not Ready(6343), "beyond 8 yards: no Thunder Clap")
+Melee(true)
+duel, swing = nil, nil
+CheckInteractDistance, C_SwingTimer = nil, nil
+H.known[6343], H.spells[6343] = nil, nil
+
 -- Protection Sunder Armor: once against an ordinary enemy alone, up to 5 on
 -- an elite or in a group.
 H.talents = {Arms = 0, Fury = 0, Protection = 20}

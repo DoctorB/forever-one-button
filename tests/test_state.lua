@@ -149,7 +149,7 @@ local refs = ns.Data.Defaults.rangeReferences
 local near, far
 for id, yards in pairs(refs) do
     if yards <= 5 and not near then near = id end
-    if yards >= 25 and not far then far = id end
+    if yards >= 25 and not far and not S.MIN_RANGE_REFERENCES[id] then far = id end
 end
 H.Check(near and far, "range references with melee and long range")
 H.known[near], H.known[far] = true, true
@@ -159,5 +159,44 @@ H.Equal(S.TargetWithin(5), true, "melee probe reaches")
 H.spells[near].inRange = false
 H.spells[far].inRange = false
 H.Equal(S.TargetWithin(10), false, "beyond the long probe")
+H.known[near], H.known[far] = nil, nil
+
+-- A reference with a minimum range (Charge) that misses proves nothing: the
+-- target may be too close.
+H.known[100] = true
+H.spells[100] = {name = "Charge", inRange = false}
+H.Equal(S.TargetWithin(10), nil, "Charge missing: distance unknown")
+H.spells[100].inRange = true
+H.Equal(S.TargetWithin(25), true, "Charge reaching: within 25")
+H.Equal(S.TargetWithin(10), nil, "Charge reaching: 10 yards unknown")
+H.known[100], H.spells[100] = nil, nil
+
+-- WoW Forever sources: reference items (two per tier, must agree), the duel
+-- distance (8 yards) and the swing range; only for a live attackable target.
+local inItemRange, duel, swing = {}, nil, nil
+C_Item.IsItemInRange = function(id) return inItemRange[id] end
+CheckInteractDistance = function(_, index) if index == 3 then return duel end end
+C_SwingTimer = {IsTargetWithinSwingRange = function() return swing end}
+H.Equal(S.TargetWithin(8), nil, "no source answers")
+duel = true
+H.Equal(S.TargetWithin(8), true, "duel distance: within 8")
+H.Equal(S.TargetWithin(5), nil, "duel distance: melee unknown")
+swing = false
+H.Equal(S.TargetWithin(5), false, "swing range: beyond melee")
+H.Equal(S.TargetWithin(8), true, "beyond melee, within 8: the band a Thunder Clap reaches")
+inItemRange[8149], inItemRange[15826] = true, true
+H.Equal(S.TargetWithin(5), nil, "items in melee against the swing range: contradiction, unknown")
+swing = nil
+H.Equal(S.TargetWithin(5), true, "both 5-yard items reach: within 5")
+inItemRange[15826] = false
+H.Equal(S.TargetWithin(5), nil, "5-yard items disagree: unknown")
+inItemRange[8149], inItemRange[15826] = false, false
+inItemRange[9606], inItemRange[9618] = false, false
+duel = false
+H.Equal(S.TargetWithin(10), false, "10-yard items miss: beyond 10")
+H.units.target.attackable = false
+H.Equal(S.TargetWithin(10), nil, "not attackable: items and duel distance ignored")
+H.units.target.attackable = true
+C_Item.IsItemInRange, CheckInteractDistance, C_SwingTimer = nil, nil, nil
 
 H.Done("test_state")

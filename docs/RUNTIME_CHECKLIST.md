@@ -348,6 +348,20 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   Pubblicata senza prova in gioco. Da verificare: Feral 10-19 in Bear
   Form usa la lista dell'orso; pozione di livello troppo alto non proposta;
   Shield Slam non proposto senza scudo.
+- 2026-12-09, distanze (1.2.26): `State.TargetWithin` incrocia i
+  riferimenti degli incantesimi (Charge e Arcane Shot, che hanno una
+  distanza minima, non provano più "oltre"), gli oggetti di riferimento di
+  Forever (`C_Item.IsItemInRange`, 8149/15826 a 5 yd, 9606/9618 a 10 yd,
+  non serve possederli), la distanza del duello (`CheckInteractDistance`
+  indice 3, 8 yd su Forever) e la portata del colpo
+  (`C_SwingTimer.IsTargetWithinSwingRange`); fonti in contraddizione:
+  distanza sconosciuta. Warrior: Thunder Clap su un bersaglio fuori dalla
+  mischia ma entro 8 yd (o in fuga), non entro 1,5 s da Charge/Intercept.
+  Pubblicata senza prova in gioco; i valori delle fonti di Forever non
+  sono stati misurati da noi. Da verificare: Thunder Clap su un mob che
+  scappa appena fuori mischia e mai oltre gli 8 yd; Frost Nova / Arcane
+  Explosion / Fire Nova proposti solo con i nemici vicini; nessun errore
+  Lua.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

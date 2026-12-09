@@ -77,8 +77,14 @@ local EVALUATE = {
     totem = function(g) return Neg(g, ns.State.TotemActive(g.slot)) end,
     -- strict: only a sure "within" passes (a stance change is not undone
     -- for free).
+    -- neg: beyond g.n yards (with strict, only a sure "beyond" passes).
     near = function(g)
         local within = ns.State.TargetWithin(g.n)
+        if g.neg then
+            if g.strict then return within == false end
+            if within == nil then return nil end
+            return not within
+        end
         if g.strict then return within == true end
         return within
     end,

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.26 - 2026-12-09
+
+### Changed
+
+- **Better distance reading, every class**: the button now tells more
+  precisely how far your target is, also between melee and 8 yards. Spells
+  that hit around you, such as Frost Nova, Arcane Explosion, Fire Nova,
+  Magma Totem, Hellfire and Holy Nova, follow the real distance more
+  closely, and the melee checks for cooldowns and racials are more
+  reliable. When the readings disagree the button behaves as before.
+- **Warrior**: Thunder Clap is suggested when your target is just out of
+  melee but within its reach, such as an enemy running away or one you are
+  still closing on. Not right after Charge or Intercept.
+
 ## 1.2.25 - 2026-12-09
 
 ### Changed

@@ -88,6 +88,12 @@ local HEROIC_STRIKE = e(78, any(all(unknown(23881), unknown(12294)), rageAtLeast
 -- Hamstring on a target running away (owner request, 2026-11-06): a fleeing
 -- humanoid comes back with friends. Once per flight: the slow lasts 15 s.
 local HAMSTRING = e(1715, fleeing(), castAgo(1715, 10))
+-- Thunder Clap on a target just out of melee but surely within 8 yards (it
+-- runs away, or you are still closing in): nothing else reaches it there.
+-- Not in the 1.5 s after Charge or Intercept, which carry you in anyway.
+local function beyondMelee() return {t = "near", n = 5, neg = true, strict = true} end
+local function within8() return {t = "near", n = 8, strict = true} end
+local THUNDER_CLAP_REACH = all(any(beyondMelee(), fleeing()), within8(), castAgo(100, 1.5), castAgo(20252, 1.5))
 -- Defensive Stance only with little rage left: a log of 2026-11-15 (15
 -- protection fights) showed the stance taken 0.1 s after Charge from Battle
 -- Stance, before the Charge rage was spent, and the first attack 1.1 s
@@ -156,7 +162,7 @@ SUNDER_THREAT.again = true
 -- while its debuff is up (`refresh`), at most every 6 s. The usual Thunder
 -- Clap and Demoralizing Shout entries are their `again` entries.
 local CHALLENGING_SHOUT = e(1161, inGroup(), freeAtLeast(2))
-local THUNDER_CLAP_FREE = e(6343, inGroup(), freeAtLeast(1), bashRage(20))
+local THUNDER_CLAP_FREE = e(6343, any(all(inGroup(), freeAtLeast(1)), THUNDER_CLAP_REACH), bashRage(20))
 local DEMO_SHOUT_FREE = e(1160, inGroup(), freeAtLeast(1), castAgo(1160, 6), bashRage(10))
 DEMO_SHOUT_FREE.refresh = true
 local WARRIOR_AOE_HEAD = {
@@ -169,7 +175,8 @@ local WARRIOR_AOE_HEAD = {
 local warrior = {
     arms = {
         st = {
-            HAMSTRING, BATTLE_SHOUT, BLOODRAGE,
+            HAMSTRING, e(6343, THUNDER_CLAP_REACH), -- Thunder Clap
+            BATTLE_SHOUT, BLOODRAGE,
             RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
             e(12292, targetsAtLeast(2), near(5)), -- Sweeping Strikes
             e(5308, execute()),                -- Execute
@@ -178,7 +185,7 @@ local warrior = {
             e(772, dot(772)),                  -- Rend
             e(7386, stacksBelow(7386, 1)),     -- Sunder Armor, once
             e(1680, targetsAtLeast(2)),        -- Whirlwind
-            e(6343, targetsAtLeast(2)),        -- Thunder Clap
+            again(e(6343, targetsAtLeast(2))), -- Thunder Clap
             e(845, targetsAtLeast(2), rageAtLeast(30)), -- Cleave
             HEROIC_STRIKE,
             e(1240193, rageAtLeast(40)),       -- Slam
@@ -196,7 +203,8 @@ local warrior = {
     },
     fury = {
         st = {
-            HAMSTRING, BATTLE_SHOUT, BLOODRAGE, RECKLESS_SWINGS,
+            HAMSTRING, e(6343, THUNDER_CLAP_REACH), -- Thunder Clap
+            BATTLE_SHOUT, BLOODRAGE, RECKLESS_SWINGS,
             RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
             burst(12328),                      -- Death Wish
             burst(1719),                       -- Recklessness (Berserker Stance)
@@ -206,7 +214,7 @@ local warrior = {
             e(7384),                           -- Overpower (after a dodge, Battle Stance)
             e(772, dot(772)),                  -- Rend
             e(7386, stacksBelow(7386, 1)),     -- Sunder Armor, once
-            e(6343, targetsAtLeast(2)),        -- Thunder Clap
+            again(e(6343, targetsAtLeast(2))), -- Thunder Clap
             e(845, targetsAtLeast(2), rageAtLeast(30)), -- Cleave
             HEROIC_STRIKE,
             e(2458, buffMissing(2458)),        -- Berserker Stance (Battle Stance until learned)
