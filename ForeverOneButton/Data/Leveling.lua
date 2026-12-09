@@ -25,6 +25,8 @@ local function execute(pct) return {t = "execute", op = "<", pct = pct or 20} en
 local function targetAtLeast(pct) return {t = "execute", op = ">=", pct = pct} end
 local function elite() return {t = "elite"} end
 local function hard() return {t = "hard"} end
+-- "dagger" in the main hand, "shield" in the off hand; unknown does not block.
+local function equipped(kind) return {t = "equip", kind = kind} end
 local function healthAbove(pct) return {t = "health", op = ">", pct = pct} end
 local function healthBelow(pct) return {t = "health", op = "<", pct = pct} end
 local function combo(op, n) return {t = "resource", res = "combo_points", op = op, n = n} end
@@ -49,6 +51,24 @@ local function any(...) return {t = "any", g = {...}} end
 local function all(...) return {t = "all", g = {...}} end
 local function e(id, ...) return {id = id, gates = {...}} end
 
+-- Long cooldowns and damage racials, every class: hard fights only (an
+-- elite or boss, a player, 2 or more enemies, a target 3 or more levels
+-- above); melee builds also wait for the enemy in melee.
+local RACIAL_IDS = {
+    20572,                                     -- Blood Fury
+    20554,                                     -- Berserking
+    1259799,                                   -- Elune's Light
+    1259813,                                   -- Eureka!
+}
+local function Racials(melee)
+    local out = {}
+    for i, id in ipairs(RACIAL_IDS) do
+        out[i] = melee and e(id, hard(), near(5)) or e(id, hard())
+    end
+    return out
+end
+local RANGED_RACIALS = Racials(false)
+
 -- Warrior ----------------------------------------------------------------
 local BATTLE_SHOUT = e(6673, buffMissing(6673, 120))
 local BLOODRAGE = e(2687, rageBelow(30), healthAbove(50))
@@ -56,12 +76,7 @@ local BLOODRAGE = e(2687, rageBelow(30), healthAbove(50))
 -- players, 2 or more enemies, a target 3 or more levels above), with the
 -- enemy in melee, so they are not spent running in or on an easy kill.
 local function burst(id) return e(id, hard(), near(5)) end
-local RACIALS = {
-    burst(20572),                              -- Blood Fury
-    burst(20554),                              -- Berserking
-    burst(1259799),                            -- Elune's Light
-    burst(1259813),                            -- Eureka!
-}
+local RACIALS = Racials(true)
 -- Reckless Swings (Forever Fury talent, costs health): only short of rage,
 -- above half health, with the enemy in melee and not about to die.
 local RECKLESS_SWINGS = e(1329555, rageBelow(10), healthAbove(50), near(5), targetAtLeast(20))
@@ -119,7 +134,7 @@ local PVP_HEAD = {PVP_DEFENSIVE_BACK, PVP_HAMSTRING, PVP_DISARM, PVP_CONCUSSION,
 local TAUNT = e(355, inGroup(), loose(), notPlayer())
 -- Shield Block: the imported data files it as mitigation, which the queue
 -- leaves out; `rotation` keeps it in this list.
-local SHIELD_BLOCK = e(2565, inGroup(), any(elite(), targetsAtLeast(2)), bashRage(10))
+local SHIELD_BLOCK = e(2565, inGroup(), any(elite(), targetsAtLeast(2)), equipped("shield"), bashRage(10))
 SHIELD_BLOCK.rotation = true
 -- Sunder Armor kept up for threat after 5 stacks: a second entry, used only
 -- when the first (up to 5) waits (Engine/Queue.lua `again`). Not on a
@@ -218,7 +233,7 @@ local warrior = {
             e(6673, buffMissing(6673, 120), bashRage(10)), -- Battle Shout
             BLOODRAGE,
             RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
-            e(23922, bashRage(20)),            -- Shield Slam
+            e(23922, equipped("shield"), bashRage(20)), -- Shield Slam
             e(6572, bashRage(5)),              -- Revenge (after a block, dodge or parry)
             -- Concussion Blow on elites: a second entry (`again`), used when
             -- the player entry at the top waits, as it always does on a creature.
@@ -246,7 +261,7 @@ local warrior = {
             RACIALS[1], RACIALS[2], RACIALS[3], RACIALS[4],
             again(e(6343, bashRage(20))),      -- Thunder Clap
             again(e(1160, dot(1160), bashRage(10))), -- Demoralizing Shout
-            e(6572, bashRage(5)), e(23922, bashRage(20)),
+            e(6572, bashRage(5)), e(23922, equipped("shield"), bashRage(20)),
             SHIELD_BLOCK,
             e(845, rageAtLeast(25)),           -- Cleave (already keeps 5 more)
             SUNDER_STACKS,
@@ -271,6 +286,7 @@ local SLICE_AND_DICE = e(5171, buffMissing(5171, 12), combo(">=", 3), combo("<="
 -- elites and bosses, at 5 points, once while it lasts (Engine/Dots.lua).
 local EXPOSE_ARMOR = e(8647, elite(), combo(">=", 5))
 local EVISCERATE = e(2098, any(combo(">=", 5), all(combo(">=", 3), execute(35)), all(combo(">=", 2), execute(20))))
+local MELEE_RACIALS = Racials(true)
 local rogue = {
     base = {
         st = {
@@ -280,7 +296,8 @@ local rogue = {
             e(703, stealthed()),               -- Garrote from stealth
             e(1833, stealthed()),              -- Cheap Shot from stealth
             SLICE_AND_DICE, EXPOSE_ARMOR, EVISCERATE,
-            e(13750),                          -- Adrenaline Rush
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
+            e(13750, hard(), near(5)),         -- Adrenaline Rush
             e(13877, targetsAtLeast(2)),       -- Blade Flurry
             e(1752, energyAtLeast(40)),        -- Sinister Strike
         },
@@ -289,6 +306,7 @@ local rogue = {
         st = {
             e(703, stealthed()),               -- Garrote from stealth
             SLICE_AND_DICE,
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
             e(14177, combo(">=", 4)),          -- Cold Blood before a finisher
             EXPOSE_ARMOR, EVISCERATE,
             e(1310707),                        -- Mutilate
@@ -297,9 +315,11 @@ local rogue = {
     },
     subtlety = {
         st = {
-            e(8676, stealthed()),              -- Ambush from stealth
+            e(8676, stealthed(), equipped("dagger")), -- Ambush from stealth (dagger)
             e(14183, stealthed()),             -- Premeditation
-            SLICE_AND_DICE, EXPOSE_ARMOR, EVISCERATE,
+            SLICE_AND_DICE,
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
+            EXPOSE_ARMOR, EVISCERATE,
             e(16511),                          -- Hemorrhage
             e(1752, energyAtLeast(40)),        -- Sinister Strike until Hemorrhage
         },
@@ -311,8 +331,9 @@ local rogue = {
 -- client's range answer holds each back where it cannot hit.
 local HUNTER_ST = {
     e(1130, dot(1130)),                        -- Hunter's Mark
-    e(3045),                                   -- Rapid Fire
-    e(19574),                                  -- Bestial Wrath (with a pet)
+    RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
+    e(3045, hard()),                           -- Rapid Fire
+    e(19574, hard()),                          -- Bestial Wrath (with a pet)
     e(1495),                                   -- Mongoose Bite (after a dodge)
     e(2973),                                   -- Raptor Strike in melee
     e(1978, dot(1978), manaAtLeast(20)),       -- Serpent Sting
@@ -344,6 +365,7 @@ local function PaladinList(extra)
         e(20271),                              -- Judgement
         e(24275, execute()),                   -- Hammer of Wrath
     }
+    for _, racial in ipairs(MELEE_RACIALS) do list[#list + 1] = racial end
     for _, entry in ipairs(extra) do list[#list + 1] = entry end
     list[#list + 1] = e(879, manaAtLeast(40))  -- Exorcism (undead and demons)
     list[#list + 1] = e(26573, targetsAtLeast(2), manaAtLeast(40)) -- Consecration
@@ -360,6 +382,7 @@ local paladin = {
 local shaman = {
     base = {
         st = {
+            RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
             e(8050, dot(8050)),                -- Flame Shock
             e(408490),                         -- Lava Burst
             e(421, targetsAtLeast(2), manaAtLeast(30)), -- Chain Lightning
@@ -377,8 +400,11 @@ local shaman = {
     enhancement = {
         st = {
             e(324, buffMissing(324, 600)),     -- Lightning Shield
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
             e(17364),                          -- Stormstrike
-            e(8050, dot(8050), manaAtLeast(25)), -- Flame Shock
+            -- Flame Shock where the fight lasts (a group or an elite); alone
+            -- against an ordinary enemy Earth Shock on cooldown.
+            e(8050, dot(8050), any(inGroup(), elite()), manaAtLeast(25)), -- Flame Shock
             e(8042, manaAtLeast(40)),          -- Earth Shock
             e(3599, totemDown(1), manaAtLeast(30)), -- Searing Totem
             e(8075, totemDown(2), manaAtLeast(50)), -- Strength of Earth Totem
@@ -398,12 +424,13 @@ local shaman = {
 local priest = {
     base = {
         st = {
-            e(10060),                          -- Power Infusion
+            RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
+            e(10060, hard()),                  -- Power Infusion
             e(589, dot(589)),                  -- Shadow Word: Pain
             e(14914, manaAtLeast(40)),         -- Holy Fire
             e(402174, manaAtLeast(30)),        -- Penance
             e(8092, manaAtLeast(30)),          -- Mind Blast
-            e(1309595, execute(20)),           -- Shadow Word: Death
+            e(1309595, execute(20), healthAbove(40)), -- Shadow Word: Death (costs health)
             e(585, manaAtLeast(50)),           -- Smite
             e(5019),                           -- Shoot (wand)
         },
@@ -416,10 +443,11 @@ local priest = {
     },
     shadow = {
         st = {
+            RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
             e(589, dot(589)),                  -- Shadow Word: Pain
             e(2944),                           -- Devouring Plague
             e(8092, manaAtLeast(25)),          -- Mind Blast
-            e(1309595, execute(20)),           -- Shadow Word: Death
+            e(1309595, execute(20), healthAbove(40)), -- Shadow Word: Death (costs health)
             e(15407, manaAtLeast(25)),         -- Mind Flay
             e(585, unknown(15407), manaAtLeast(50)), -- Smite until Mind Flay
             e(5019),                           -- Shoot (wand)
@@ -436,9 +464,14 @@ local MAGE_AOE = {
     e(10, targetsAtLeast(3)),                  -- Blizzard
     e(2120, targetsAtLeast(3)),                -- Flamestrike
 }
-local function MageList(spells)
+-- Fireball until Frostbolt is learned (levels 1-3): every tree but fire,
+-- which has its own Fireball.
+local FIREBALL_FIRST = e(133, unknown(116), manaAtLeast(10))
+local function MageList(spells, noFireball)
     local list = {e(12051, manaBelow(15))}     -- Evocation
+    for _, racial in ipairs(RANGED_RACIALS) do list[#list + 1] = racial end
     for _, entry in ipairs(spells) do list[#list + 1] = entry end
+    if not noFireball then list[#list + 1] = FIREBALL_FIRST end
     list[#list + 1] = e(2136, manaAtLeast(30)) -- Fire Blast
     list[#list + 1] = e(5019)                  -- Shoot (wand)
     return list
@@ -446,11 +479,11 @@ end
 local mage = {
     base = {st = MageList({e(116, manaAtLeast(10))}), aoe = MAGE_AOE},          -- Frostbolt
     arcane = {
-        st = MageList({e(12042), e(12043),     -- Arcane Power, Presence of Mind
+        st = MageList({e(12042, hard()), e(12043), -- Arcane Power, Presence of Mind
             e(400574, manaAtLeast(40)), e(5143, manaAtLeast(25)), e(116, manaAtLeast(10))}), -- Arcane Blast, Arcane Missiles
         aoe = MAGE_AOE,
     },
-    fire = {st = MageList({e(11129), e(133, manaAtLeast(10))}), aoe = MAGE_AOE}, -- Combustion, Fireball
+    fire = {st = MageList({e(11129, hard()), e(133, manaAtLeast(10))}, true), aoe = MAGE_AOE}, -- Combustion, Fireball
     frost = {st = MageList({e(116, manaAtLeast(10)), e(1312002, manaAtLeast(20))}), aoe = MAGE_AOE}, -- Frostbolt, Ice Lance
 }
 
@@ -460,6 +493,7 @@ local warlock = {
     base = {
         st = {
             LIFE_TAP,
+            RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
             e(980, dot(980)),                  -- Bane of Agony
             e(172, dot(172)),                  -- Corruption
             e(18265, dot(18265)),              -- Siphon Life
@@ -480,6 +514,7 @@ local warlock = {
     destruction = {
         st = {
             LIFE_TAP,
+            RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
             e(348, dot(348)),                  -- Immolate
             e(1293817),                        -- Conflagrate
             e(17877, execute(20)),             -- Shadowburn
@@ -493,6 +528,7 @@ local warlock = {
 -- Druid --------------------------------------------------------------------
 local DRUID_CASTER = {
     st = {
+        RANGED_RACIALS[1], RANGED_RACIALS[2], RANGED_RACIALS[3], RANGED_RACIALS[4],
         e(8921, dot(8921)),                    -- Moonfire
         e(5570, dot(5570)),                    -- Insect Swarm
         e(5176),                               -- Wrath
@@ -507,7 +543,8 @@ local druid = {
     balance = {
         st = {
             e(24858, buffMissing(24858)),      -- Moonkin Form
-            DRUID_CASTER.st[1], DRUID_CASTER.st[2],
+            DRUID_CASTER.st[1], DRUID_CASTER.st[2], DRUID_CASTER.st[3], DRUID_CASTER.st[4],
+            DRUID_CASTER.st[5], DRUID_CASTER.st[6],
             e(2912, manaAtLeast(60)),          -- Starfire with mana to spare
             e(5176),
         },
@@ -515,12 +552,16 @@ local druid = {
     },
     feral = {
         st = {
+            -- Before Cat Form (level 20) feral fights in Bear Form, which
+            -- has its own list (Engine/Trees.lua).
+            e(5487, unknown(768), buffMissing(5487)), -- Bear Form
             e(768, buffMissing(768)),          -- Cat Form
             e(6785, stealthed()),              -- Ravage from Prowl
             e(1822, dot(1822)),                -- Rake
             e(1079, combo(">=", 5), dot(1079)), -- Rip
             e(22568, combo(">=", 5)),          -- Ferocious Bite
             e(407995),                         -- Primal Bite
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
             e(5221),                           -- Shred
             e(1082),                           -- Claw
         },
@@ -528,6 +569,7 @@ local druid = {
     feral_bear = {
         st = {
             e(99, dot(99)),                    -- Demoralizing Roar
+            MELEE_RACIALS[1], MELEE_RACIALS[2], MELEE_RACIALS[3], MELEE_RACIALS[4],
             e(414644, stacksBelow(414644, 5)), -- Lacerate
             e(779, targetsAtLeast(2)),         -- Swipe
             e(6807, rageAtLeast(15)),          -- Maul

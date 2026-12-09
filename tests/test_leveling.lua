@@ -10,7 +10,7 @@ local GATES = {
     stack = true, starved = true, health = true, resource = true, known = true, near = true,
     all = true, stealth = true, unconfirmed = true, execute = true, totem = true, tick = true,
     fleeing = true, since = true, elite = true, reserve = true, group = true, loose = true, free = true,
-    player = true, class = true, stanceRage = true, queued = true, hard = true,
+    player = true, class = true, stanceRage = true, queued = true, hard = true, equip = true,
 }
 
 -- Abilities the leveling lists use beyond the imported class abilities; each
@@ -174,6 +174,7 @@ H.units.player.level = 13
 -- only from 40 rage.
 H.talents = {Arms = 0, Fury = 0, Protection = 2}
 ns.Trees.Invalidate()
+H.offHand = {id = 2129, classID = 4, subclassID = 6} -- a shield (Shield Slam, Shield Block)
 H.known[7386], H.spells[7386] = nil, nil -- Sunder not trained, as in the log
 H.units.player.level = 11
 H.units.player.power[RAGE] = 20
@@ -598,6 +599,7 @@ H.units.target.guid = "mob"
 H.auras.target[772] = nil
 H.units.player.power[RAGE] = 20
 
+H.offHand = nil
 -- A priest's wand: never suggested while Shoot is already running.
 H.class = "PRIEST"
 H.talents = nil

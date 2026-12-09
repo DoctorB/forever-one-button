@@ -161,6 +161,22 @@ function State.TargetIsElite()
     return ELITE[classification] == true
 end
 
+-- Equipment a spell needs: "dagger" in the main hand, "shield" in the off
+-- hand. true, false (the slot is empty or holds something else), or nil
+-- when the item cannot be read.
+local EQUIP = {dagger = {slot = 16, classID = 2, subclassID = 15}, shield = {slot = 17, classID = 4, subclassID = 6}}
+function State.Equipped(kind)
+    local want = EQUIP[kind]
+    if not want then return nil end
+    local item = Plain(Call(GetInventoryItemID, "player", want.slot))
+    if item == nil then return false end
+    if type(item) ~= "number" then return nil end
+    local _, _, _, _, _, classID, subclassID = Call(C_Item and C_Item.GetItemInfoInstant, item)
+    classID, subclassID = Plain(classID), Plain(subclassID)
+    if type(classID) ~= "number" or type(subclassID) ~= "number" then return nil end
+    return classID == want.classID and subclassID == want.subclassID
+end
+
 -- Target at least `levels` levels above the player (a "??" level counts):
 -- true, false, or nil when unreadable.
 function State.TargetLevelsAbove(levels)

@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.25 - 2026-12-09
+
+### Changed
+
+- **Every class, long cooldowns and racials**: Blood Fury, Berserking,
+  Elune's Light and Eureka! are now suggested in every class's leveling
+  list, together with Adrenaline Rush, Rapid Fire, Bestial Wrath, Arcane
+  Power, Combustion and Power Infusion, only in fights that need them (an
+  elite or boss, a player, two or more enemies, or an enemy three or more
+  levels above you). Melee classes also wait for the enemy to be in melee.
+- **Abilities that need a weapon or a shield**: Shield Slam and Shield
+  Block are suggested only with a shield, Ambush only with a dagger.
+- **Damage over time on elites**: Corruption, Moonfire, Rend and the like
+  are no longer dropped as an elite nears death; it lives long enough for
+  them to finish. On ordinary enemies nothing changes.
+- **Healing items**: a potion or other item you cannot use right now (above
+  your level, or limited to another zone) is no longer suggested; the best
+  one you can use is.
+- **Mage**: at levels 1 to 3, before Frostbolt is learned, Fireball is
+  suggested.
+- **Priest**: Shadow Word: Death waits while your own health is below 40 %,
+  since it costs health.
+- **Enhancement shaman**: alone against an ordinary enemy, Earth Shock is
+  used on cooldown; Flame Shock is kept for groups and elites, where fights
+  last long enough for it.
+- **Feral druid**: before Cat Form is learned (level 20), the button shifts
+  you into Bear Form and follows the bear attacks.
+
 ## 1.2.24 - 2026-12-09
 
 ### Changed

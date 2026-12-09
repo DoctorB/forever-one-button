@@ -110,6 +110,8 @@ local EVALUATE = {
     -- Elite or boss target. Unlike the other gates an unknown answer
     -- blocks: the entry is only worth it where the fight is long.
     elite = function(g) return Neg(g, ns.State.TargetIsElite() == true) end,
+    -- Equipment the spell needs (State.Equipped); unknown does not block.
+    equip = function(g) return Neg(g, ns.State.Equipped(g.kind)) end,
     -- A hard fight, where long cooldowns pay: an elite or boss, a player,
     -- two or more enemies engaged, or a target three or more levels above.
     -- Unknown blocks, as for `elite`.
@@ -185,10 +187,11 @@ local EVALUATE = {
         return Verdict({t = "power", res = g.res or "rage", op = ">=", n = g.n}, ctx)
     end,
     -- Informational in the data; it only says "no DoT on a target about to
-    -- die" (non-boss, below 35%). DoTs already ticking are handled by
-    -- Engine/Dots.lua.
+    -- die" (below 35%; not on a boss or an elite, which lives long enough
+    -- for it). DoTs already ticking are handled by Engine/Dots.lua.
     dot = function(g, ctx)
         if ctx.targetBoss or ns.Data.Defaults.frontalDots[g.id] then return nil end
+        if ns.State.TargetIsElite() == true then return nil end
         if ns.State.HealthBelow("target", DOT_MIN_TARGET_PCT) == true then return false end
         return nil
     end,

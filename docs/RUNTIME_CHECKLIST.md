@@ -336,6 +336,18 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   verificare: Death Wish non proposto su un mob normale del proprio
   livello, proposto su un elite in mischia; Reckless Swings mai sotto metà
   salute; un solo Sunder sui mob normali da soli.
+- 2026-12-09, tutte le classi (1.2.25): racial di danno in tutte le liste
+  di leveling e cooldown lunghi (Adrenaline Rush, Rapid Fire, Bestial Wrath,
+  Arcane Power, Combustion, Power Infusion) solo nei combattimenti duri
+  (gate `hard`); gate nuovo `equip` (Shield Slam e Shield Block con lo
+  scudo, Ambush con il pugnale); DoT non più scartati su un elite sotto il
+  35 %; oggetto di cura saltato se `IsUsableItem` dice di no; Mage
+  Fireball finché Frostbolt non è appreso; Shadow Word: Death solo sopra il
+  40 % di salute; Enhancement Flame Shock solo in gruppo o su elite; Feral
+  in Bear Form prima di Cat Form. Test `tests/test_class_tuning.lua`.
+  Pubblicata senza prova in gioco. Da verificare: Feral 10-19 in Bear
+  Form usa la lista dell'orso; pozione di livello troppo alto non proposta;
+  Shield Slam non proposto senza scudo.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

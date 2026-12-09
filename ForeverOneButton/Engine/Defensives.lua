@@ -99,10 +99,12 @@ function Defensives.ItemOnCooldown(itemID)
     return nil
 end
 
--- Best owned healing item, by the data's order (best first).
+-- Best owned healing item the character can use now (level, zone), by the
+-- data's order (best first).
 function Defensives.BestHealingItem()
     for _, itemID in ipairs(ns.Data.Consumables.healingItems) do
-        if Defensives.ItemCount(itemID) > 0 then return itemID end
+        if Defensives.ItemCount(itemID) > 0
+            and Plain(Call(C_Item and C_Item.IsUsableItem, itemID)) ~= false then return itemID end
     end
     return nil
 end
