@@ -543,8 +543,47 @@ end
 -- Player auras are unreadable in combat on Forever; the cast that opened a
 -- buff window is the evidence there.
 local castAt, auraUntil = {}, {}
+local lastAnyCast
 function State.NoteCast(spellID)
     castAt[ns.Ranks.Base(spellID)] = GetTime()
+    lastAnyCast = GetTime()
+end
+
+-- The global cooldown --------------------------------------------------------
+-- A press while the global cooldown runs is refused ("Ability is not ready
+-- yet") unless it comes within the client's spell queue window, where the
+-- client keeps it for the end of the global cooldown. Mac log of 2026-12-10:
+-- 1,751 such refusals for 1,065 casts, e.g. Rend shown 34 ms after Sunder
+-- and refused seven times in 1.1 s.
+State.SPELL_QUEUE_DEFAULT = 0.4
+function State.SpellQueueWindow()
+    local value
+    if C_CVar and C_CVar.GetCVar then
+        value = Call(C_CVar.GetCVar, "SpellQueueWindow")
+    elseif GetCVar then
+        value = Call(GetCVar, "SpellQueueWindow")
+    end
+    local ms = tonumber(Plain(value))
+    if not ms or ms < 0 then return State.SPELL_QUEUE_DEFAULT end
+    return ms / 1000
+end
+
+-- Seconds of global cooldown left before spellID can be cast; 0 when it is
+-- not on the global cooldown; nil when the client does not say. Secret
+-- timers: counted from our last cast.
+function State.GlobalCooldownLeft(spellID)
+    if not (C_Spell and C_Spell.GetSpellCooldown) then return nil end
+    local info = Call(C_Spell.GetSpellCooldown, spellID)
+    if type(info) ~= "table" then return nil end
+    local onGCD = Plain(info.isOnGCD)
+    if onGCD == false then return 0 end
+    if onGCD ~= true then return nil end
+    local start, duration = Plain(info.startTime), Plain(info.duration)
+    if type(start) == "number" and type(duration) == "number" and start > 0 and duration > 0 then
+        return math.max(0, start + duration - GetTime())
+    end
+    if lastAnyCast then return math.max(0, lastAnyCast + State.GCD_SECONDS - GetTime()) end
+    return nil
 end
 
 function State.SecondsSinceCast(spellID)

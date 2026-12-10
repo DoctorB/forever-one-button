@@ -85,6 +85,16 @@ end
 local lastSnapshot, lastCasting, lastOutOfRange, lastOutOfCombat, lastNoTarget = nil, nil, nil, nil, nil
 local lastInterruptHead = nil
 local lastControlled = false
+local lastGlobal = false
+
+-- The head waits for the end of the global cooldown, up to the client's
+-- spell queue window (State.GlobalCooldownLeft). Items and unknown answers
+-- never wait.
+function Model.GlobalCooldownHold(id)
+    if type(id) ~= "number" or id <= 0 then return false end
+    local left = ns.State.GlobalCooldownLeft(id)
+    return left ~= nil and left > ns.State.SpellQueueWindow()
+end
 local lastLogged -- the snapshot last written to the diagnostic log
 
 -- One refresh: build the queue, derive the pixel head, notify consumers.
@@ -135,14 +145,18 @@ function Model.Refresh()
     local controlled = lost == true
     Model.observation.controlled = controlled
     if controlled ~= lastControlled then ns.Log("control", controlled and "lost" or "back", controlSource or "?") end
-    if casting or outOfRange or noTarget or outOfCombat or controlled then head = nil end
+    -- Global cooldown: protocol black until the press would be taken
+    -- (interrupts are urgent and keep their place).
+    local global = head ~= nil and not interruptHead and not casting and Model.GlobalCooldownHold(head)
+    Model.observation.globalCooldown = global
+    if casting or outOfRange or noTarget or outOfCombat or controlled or global then head = nil end
 
     local changed = snapshot ~= lastSnapshot or casting ~= lastCasting or outOfRange ~= lastOutOfRange
         or outOfCombat ~= lastOutOfCombat or noTarget ~= lastNoTarget or interruptHead ~= lastInterruptHead
-        or controlled ~= lastControlled
+        or controlled ~= lastControlled or global ~= lastGlobal
     lastSnapshot, lastCasting, lastOutOfRange, lastOutOfCombat, lastNoTarget =
         snapshot, casting, outOfRange, outOfCombat, noTarget
-    lastInterruptHead, lastControlled = interruptHead, controlled
+    lastInterruptHead, lastControlled, lastGlobal = interruptHead, controlled, global
 
     if head ~= Model.pixelHead or changed then
         if changed then
@@ -156,7 +170,7 @@ function Model.Refresh()
             local first = snapshot.entries[1]
             ns.Log("head", interruptHead and interrupt.id or (first and first.id) or "none",
                 (casting and "c" or "") .. (outOfRange and "r" or "") .. (noTarget and "t" or "")
-                    .. (outOfCombat and "o" or "") .. (controlled and "x" or "")
+                    .. (outOfCombat and "o" or "") .. (controlled and "x" or "") .. (global and "g" or "")
                     .. (headEntry and headEntry ~= first and ("m" .. headEntry.id) or "") .. "-")
         end
         Model.pixelHead = head
@@ -228,7 +242,7 @@ end
 -- may stay on screen looking current.
 function Model.Reset()
     lastSnapshot, lastCasting, lastOutOfRange, lastOutOfCombat, lastNoTarget = nil, nil, nil, nil, nil
-    lastInterruptHead, lastControlled = nil, false
+    lastInterruptHead, lastControlled, lastGlobal = nil, false, false
     Model.snapshot = {status = ns.STATUS.MISSING, entries = {}, count = 0}
     Model.pixelHead = nil
     Model.interrupt = nil
