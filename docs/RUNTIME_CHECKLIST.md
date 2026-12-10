@@ -374,6 +374,11 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   Da verificare: pochi "not ready" nel log (`analyze_log.py`), nessun
   rallentamento della rotazione (Shield Slam/Revenge subito a fine GCD),
   head con flag `g` nel log durante il GCD.
+  Verificata in gioco sul Mac il 2026-12-10 (19 combattimenti, warrior
+  Protection 41, 311 lanci): "not ready" da 1,86 a 0,29 per lancio, ritmo
+  invariato (40 lanci al minuto, intervallo mediano 1,50 s contro 1,49);
+  363 head con flag `g`; Rend e Sunder senza rifiuti. Restano Shield Slam
+  (38), Shield Bash (25, le interruzioni non aspettano) e Revenge (19).
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
