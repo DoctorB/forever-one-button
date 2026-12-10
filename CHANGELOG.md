@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.27 - 2026-12-10
+
+### Fixed
+
+- **Fewer "Ability is not ready yet" messages, every class**: the next
+  action is offered when the game is ready to take it, at the end of the
+  global cooldown, instead of right after the previous cast. The rotation
+  keeps its pace; interrupts are still offered at once.
+
 ## 1.2.26 - 2026-12-09
 
 ### Changed
