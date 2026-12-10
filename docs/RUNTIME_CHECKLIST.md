@@ -362,6 +362,9 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   scappa appena fuori mischia e mai oltre gli 8 yd; Frost Nova / Arcane
   Explosion / Fire Nova proposti solo con i nemici vicini; nessun errore
   Lua.
+  Verificata in gioco dal proprietario la sera del 2026-12-09 con il
+  warrior (Thunder Clap sul bersaglio appena fuori mischia): funziona, nessun
+  log salvato. Chiusa.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
