@@ -365,6 +365,15 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   Verificata in gioco dal proprietario la sera del 2026-12-09 con il
   warrior (Thunder Clap sul bersaglio appena fuori mischia): funziona, nessun
   log salvato. Chiusa.
+- 2026-12-10, tempo di recupero globale (non pubblicata, sul Mac dal
+  commit di oggi): la cella resta nera finché al GCD mancano più della
+  finestra di coda del client (`SpellQueueWindow`, 0,4 s di base); timer
+  segreti: contati dall'ultimo lancio. Motivo: log del Mac di oggi, 1.751
+  "Ability is not ready yet" su 1.065 lanci (Rend mostrata 34 ms dopo Sunder,
+  rifiutata 7 volte in 1,1 s). Test `tests/test_pixel_global_cooldown.lua`.
+  Da verificare: pochi "not ready" nel log (`analyze_log.py`), nessun
+  rallentamento della rotazione (Shield Slam/Revenge subito a fine GCD),
+  head con flag `g` nel log durante il GCD.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
