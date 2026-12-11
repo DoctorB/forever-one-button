@@ -31,6 +31,39 @@ H.secretCooldowns = false
 H.Tick(0.1)
 H.Equal(ns.Model.pixelHead, 100, "global cooldown over")
 
+-- Secret timers: a Heroic Strike queued on the swing, or a Hunter's Auto
+-- Shot, does not start the global cooldown, so it does not restart the
+-- count from the last cast.
+H.spells[78] = {name = "Heroic Strike"}
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g3", 200)
+H.spells[100].onGCD = true
+H.secretCooldowns = true
+H.Tick(1.0) -- 1.0 s after B: 0.5 s left
+H.Equal(ns.Model.pixelHead, nil, "0.5 s left after B: black")
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g4", 78)
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g5", 75)
+H.Tick(0.2) -- 1.2 s after B: 0.3 s left, inside the queue window
+H.Equal(ns.Model.pixelHead, 100, "Heroic Strike and Auto Shot do not restart the count")
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g6", 11567) -- a higher rank of Heroic Strike
+H.Tick(0.05)
+H.Equal(ns.Model.pixelHead, 100, "higher ranks too")
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g7", 200)
+H.Tick(0.1)
+H.Equal(ns.Model.pixelHead, nil, "a spell on the global cooldown restarts it")
+H.spells[100].onGCD = false
+H.secretCooldowns = false
+H.Tick(0.1)
+H.Equal(ns.Model.pixelHead, 100, "global cooldown over again")
+
+-- Readable timers: the client's own times, whatever was cast last.
+H.spells[100].onGCD = true
+H.spells[100].gcdStart, H.spells[100].gcdDuration = H.now, 1.5
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g8", 78)
+H.Equal(ns.State.GlobalCooldownLeft(100), 1.5, "readable timers win")
+H.spells[100].gcdStart, H.spells[100].gcdDuration = nil, nil
+H.spells[100].onGCD = false
+H.Tick(0.1)
+
 -- Unknown answer (no isOnGCD): never holds.
 H.spells[100].onGCD = nil
 H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g2", 200)

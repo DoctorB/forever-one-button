@@ -45,7 +45,7 @@ i promemoria non passano mai dal pixel; il segno "burst" è solo grafico
 
 | File | Responsabilità | Non fa |
 |---|---|---|
-| `Core/Init.lua` | namespace privato (`...`), costanti (`MAX_SLOTS = 20`, `STATUS` = `ok`/`missing`/`error`, `ENTRY`, `WAIT_ID`), helper per secret values (`IsSecret`, `Readable`, `SafeCall`) | nessuna globale oltre a quelle elencate sotto |
+| `Core/Init.lua` | namespace privato (`...`), costanti (`MAX_SLOTS = 20`, `STATUS` = `ok`/`missing`/`error`, `ENTRY`, `WAIT_ID`), helper per secret values (`IsSecret`, `Readable`, `SafeCall`); `Fault`/`Guard`: errori del refresh, dei gestori di eventi e dei timer catturati, registrati una volta (`fault` nel log, conteggio in `/fob status`), mai nella finestra d'errore del client | nessuna globale oltre a quelle elencate sotto |
 | `Core/Diagnostics.lua` | log diagnostico opzionale (spento di default) di scritture pixel, lanci, ACK, suggerimenti e combattimento in `ForeverOneButtonLog`; riepilogo dei fronti | non modifica il protocollo, nessun pixel aggiuntivo, valori segreti registrati come "secret" |
 | `Core/Settings.lua` | `ForeverOneButtonDB`, `ForeverOneButtonCharDB`, sanitizzazione con whitelist, limiti, `FEATURES` con i default | nessuna importazione da HCOB o JustAC |
 | `Core/Probe.lua` | `/fob probe spellbook` e `/fob probe frames`, sola lettura | — |
@@ -54,7 +54,7 @@ i promemoria non passano mai dal pixel; il segno "burst" è solo grafico
 | `Engine/Ranks.lua` | rango 1 ↔ ranghi, rango più alto conosciuto | — |
 | `Engine/State.lua` | domande sullo stato (salute/potere sotto soglia, usabile, cooldown, portata, bersaglio, nemici ingaggiati, postura, buff, stack, swing) con risposta vero/falso/sconosciuto | nessun valore segreto confrontato in Lua |
 | `Engine/Gates.lua` | 19 tipi di condizione (`stealth`, `known`, `starved`, `unconfirmed`, `targets`, `totem`, `near`, `swing`, `resource`, `power`, `execute`, `health`, `stack`, `cd`, `buff`, `dot`, `tick`, `any`, `all`), a tre valori | uno sconosciuto non blocca mai: blocca solo `false` |
-| `Engine/Targets.lua`, `Data/TargetRules.lua` | spell che il bersaglio non può subire: regole per tipo di creatura (Esorcismo solo su non morti e demoni) e rifiuti del client imparati ("Invalid target", "Immune") per tipo di creatura (NPC ID) fino al /reload | uno sconosciuto non blocca; la spell rifiutata esce dalla coda e la sua cella diventa grigia |
+| `Engine/Targets.lua`, `Data/TargetRules.lua` | spell che il bersaglio non può subire: regole per tipo di creatura (Esorcismo solo su non morti e demoni) e rifiuti del client imparati ("Invalid target", "Immune") per tipo di creatura (NPC ID) per 2 minuti, per un giocatore 12 s e non oltre il combattimento; tutti dimenticati al cambio di zona o istanza | uno sconosciuto non blocca; la spell rifiutata esce dalla coda e la sua cella diventa grigia |
 | `Engine/Dots.lua` | DoT considerato attivo se lanciato dal giocatore sul bersaglio corrente entro la durata | — |
 | `Engine/Trees.lua` | albero dei talenti con più punti, altrimenti default della classe; contesto st/cleave/aoe da 1/2/3+ nemici ingaggiati; forma d'orso per i druidi feral | — |
 | `Engine/Queue.lua` | coda dei danni (sotto) e `Queue.Head` | nessuna spell fuori dalla lista attiva, salvo i gap closer |
@@ -83,7 +83,8 @@ Globali create: `ForeverOneButtonDB`, `ForeverOneButtonCharDB`,
 ## La coda (`Engine/Queue.lua`)
 
 1. Classe senza lista → stato `missing` ("no priority list for this class").
-   Un errore nella costruzione → stato `error` (`Bridge/Model.lua`).
+   Un errore nella costruzione → stato `error` (`Bridge/Model.lua`); un errore
+   nel resto del refresh → nulla pubblicato finché un refresh non si completa.
 2. Lista: albero scelto da `Trees.Pick`, contesto da `Trees.Context`
    (1 nemico st, 2 cleave, 3+ aoe; lista mancante → la più semplice).
 3. **Candidati: solo le voci della lista attiva** (più i gap closer della

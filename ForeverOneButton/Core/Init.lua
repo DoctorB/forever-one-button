@@ -90,3 +90,38 @@ function ns.ItemIcon(itemID)
     if not C_Item then return nil end
     return ns.SafeCall(C_Item.GetItemIconByID, itemID)
 end
+
+-- Errors at the boundaries ----------------------------------------------------
+-- The refresh loop, the event handlers and the timers run inside pcall: an
+-- error there must never reach the client's error window, nor repeat in it
+-- every 50 ms. Each place (`where`) keeps its first message and a count;
+-- only the first occurrence is written to the diagnostic log
+-- ("fault|<where>|<message>"); /fob status shows the counts.
+ns.faults = {} -- [where] = {count = n, message = first message}
+
+local function FaultMessage(err)
+    if ns.IsSecret(err) then return "secret" end
+    if type(err) == "string" then return err end
+    if type(err) == "number" or type(err) == "boolean" then return tostring(err) end
+    return type(err)
+end
+
+function ns.Fault(where, err)
+    local fault = ns.faults[where]
+    if fault then
+        fault.count = fault.count + 1
+        return
+    end
+    local message = FaultMessage(err)
+    ns.faults[where] = {count = 1, message = message}
+    if ns.Log then pcall(ns.Log, "fault", where, message) end
+end
+
+-- A handler that records its errors instead of raising them. Built once,
+-- when the handler is installed (no closure per call).
+function ns.Guard(where, handler)
+    return function(...)
+        local ok, err = pcall(handler, ...)
+        if not ok then ns.Fault(where, err) end
+    end
+end

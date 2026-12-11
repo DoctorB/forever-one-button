@@ -508,6 +508,10 @@ function H.Pixel255()
 end
 function H.Done(name)
     H.Check(#H.violations == 0, "protected-operation violations: " .. table.concat(H.violations, "; "))
+    -- Errors caught at the boundaries (ns.Fault) would otherwise pass unseen.
+    for where, fault in pairs(H.ns and H.ns.faults or {}) do
+        error("FAIL: error caught in " .. where .. " (" .. fault.count .. "x): " .. fault.message)
+    end
     for api, count in pairs(H.calls) do error("FAIL: forbidden API " .. api .. " called " .. count .. " times") end
     print(name .. ": PASS")
 end
@@ -635,8 +639,8 @@ function C_Spell.GetSpellCooldown(id)
     local active = s ~= nil and s.cooldown == true
     if H.secretCooldowns then active = H.Secret() end
     return {isOnGCD = s and s.onGCD or nil, isActive = active,
-        startTime = (H.secretStats or H.secretCooldowns) and H.Secret() or 0,
-        duration = (H.secretStats or H.secretCooldowns) and H.Secret() or 0}
+        startTime = (H.secretStats or H.secretCooldowns) and H.Secret() or (s and s.gcdStart or 0),
+        duration = (H.secretStats or H.secretCooldowns) and H.Secret() or (s and s.gcdDuration or 0)}
 end
 function Frame:SetCooldownFromDurationObject(d)
     self.cooldownShown = d ~= nil and d.active == true

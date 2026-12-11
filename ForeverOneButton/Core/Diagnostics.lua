@@ -25,6 +25,8 @@
 --   "<seconds>|error|<error type>|<message>"   (UI_ERROR_MESSAGE: why a press
 --     was refused, e.g. target not in front, out of range, not enough energy)
 --   "<seconds>|failed|<spellID>"               (UNIT_SPELLCAST_FAILED, player)
+--   "<seconds>|fault|<where>|<message>"        (an error caught at a boundary,
+--     first occurrence only; ns.Fault, Core/Init.lua)
 --   "<seconds>|session|<addon version>|<client build>"
 -- <seconds> is GetTimePreciseSec (when the code ran). <frame time> is GetTime,
 -- the time of the frame being built: the acknowledgement edge is timed on it,

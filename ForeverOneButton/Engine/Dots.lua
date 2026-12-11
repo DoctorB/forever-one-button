@@ -144,7 +144,7 @@ local frame = CreateFrame("Frame")
 Dots.frame = frame
 frame:RegisterEvent("PLAYER_TARGET_CHANGED")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-frame:SetScript("OnEvent", function(_, event)
+frame:SetScript("OnEvent", ns.Guard("dots", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" then
         -- The next pack has not been hit by the last fight's shout.
         for first in pairs(Dots.AREA) do applied[first] = nil end
@@ -159,4 +159,4 @@ frame:SetScript("OnEvent", function(_, event)
         return
     end
     targetSerial = targetSerial + 1
-end)
+end))

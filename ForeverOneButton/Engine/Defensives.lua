@@ -318,7 +318,7 @@ pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
 local function Recount()
     for _, itemID in ipairs(ns.Data.Consumables.healingItems) do Defensives.ItemCount(itemID) end
 end
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.Guard("defensives", function(_, event, ...)
     if event == "PLAYER_REGEN_ENABLED" then wipe(usedThisFight) Recount() return end
     if event == "PLAYER_REGEN_DISABLED" or event == "BAG_UPDATE_DELAYED" then Recount() return end
     if event == "UI_ERROR_MESSAGE" then Defensives.NoteError((select(2, ...))) return end
@@ -339,4 +339,4 @@ frame:SetScript("OnEvent", function(_, event, ...)
             if Plain(itemSpell) == spellID then usedAt[cell.id] = GetTime() end
         end
     end
-end)
+end))

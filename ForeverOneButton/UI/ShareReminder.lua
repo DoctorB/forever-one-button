@@ -152,7 +152,7 @@ for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING", "PLAYE
         "PLAYER_FLAGS_CHANGED"}) do
     pcall(frame.RegisterEvent, frame, event)
 end
-frame:SetScript("OnEvent", function(_, event, unit)
+frame:SetScript("OnEvent", ns.Guard("share", function(_, event, unit)
     if event == "PLAYER_FLAGS_CHANGED" then
         if unit ~= "player" then return end
         local afk = Afk()
@@ -163,4 +163,4 @@ frame:SetScript("OnEvent", function(_, event, unit)
     end
     if event == "PLAYER_ENTERING_WORLD" then wasAfk = Afk() end
     pcall(ShareReminder.Check)
-end)
+end))

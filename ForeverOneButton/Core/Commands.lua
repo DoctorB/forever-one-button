@@ -31,6 +31,9 @@ local function Status()
     ns.Print(string.format("autofill: %s, %s%s", ns.Settings.Get().autoFill and "on" or "off", ns.AutoFill.status,
         ns.AutoFill.overflow > 0 and (", " .. ns.AutoFill.overflow .. " spells did not fit") or ""))
     if ns.Actions.pendingApply or ns.Grid.pendingLayout or ns.AutoFill.pending then ns.Print("changes pending until combat ends") end
+    for where, fault in pairs(ns.faults) do
+        ns.Print(string.format("errors in %s: %d, first: %s", where, fault.count, fault.message))
+    end
 end
 
 local function Bindings()

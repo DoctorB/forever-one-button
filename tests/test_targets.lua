@@ -200,5 +200,61 @@ H.spells[STRIKE].harmful = nil
 T.Forget()
 Fresh()
 H.Equal(T.Allows(JUDGEMENT), nil, "forgotten")
+
+-- Refusals do not last the whole session: a passing immunity (a boss phase,
+-- a player's shield) must not keep the spell away until the /reload.
+local function Refused(spellID)
+    H.Fire("UNIT_SPELLCAST_FAILED", "player", "cast-r", spellID)
+    H.Fire("UI_ERROR_MESSAGE", 50, "Immune")
+end
+H.units.target.guid = "Creature-0-1-2-3-4321-00000001"
+H.Fire("PLAYER_TARGET_CHANGED")
+Refused(STRIKE)
+Fresh()
+H.Equal(T.Allows(STRIKE), false, "immune creature: refused")
+H.now = H.now + T.REFUSE_CREATURE_SECONDS - 10
+H.Equal(T.Allows(STRIKE), false, "immune creature: still refused later in the fight")
+H.Fire("PLAYER_REGEN_ENABLED")
+H.Equal(T.Allows(STRIKE), false, "immune creature: kept past the end of the fight")
+H.now = H.now + 11
+H.Equal(T.Allows(STRIKE), nil, "immune creature: asked again after the hold")
+Refused(STRIKE)
+Fresh()
+H.Equal(T.Allows(STRIKE), false, "learned again by the next refusal")
+
+-- A player: the longest immunity a player raises, and never past the fight.
+H.units.target.guid = "Player-1-0000ABCD"
+H.Fire("PLAYER_TARGET_CHANGED")
+Refused(JUDGEMENT)
+Fresh()
+H.Equal(T.Allows(JUDGEMENT), false, "shielded player: refused")
+H.now = H.now + T.REFUSE_PLAYER_SECONDS
+H.Equal(T.Allows(JUDGEMENT), nil, "shielded player: asked again after the shield's time")
+Refused(JUDGEMENT)
+Fresh()
+H.Equal(T.Allows(JUDGEMENT), false, "shielded player: refused again")
+H.Fire("PLAYER_REGEN_ENABLED")
+Fresh()
+H.Equal(T.Allows(JUDGEMENT), nil, "shielded player: forgotten when the fight ends")
+
+-- A zone or instance change forgets every refusal.
+H.units.target.guid = "Creature-0-1-2-3-4321-00000002"
+H.Fire("PLAYER_TARGET_CHANGED")
+Fresh()
+H.Equal(T.Allows(STRIKE), false, "creature refusal before the zone change")
+H.Fire("PLAYER_ENTERING_WORLD")
+Fresh()
+H.Equal(T.Allows(STRIKE), nil, "zone change: refusals forgotten")
+H.Equal(T.RefusedCount(), 0, "zone change: nothing kept")
+
+-- Refusals that ran out are dropped when another one is added: the table
+-- stays small over a long session.
+for i = 1, 50 do
+    H.units.target.guid = "Creature-0-1-2-3-" .. (9000 + i) .. "-00000001"
+    H.Fire("PLAYER_TARGET_CHANGED")
+    Refused(STRIKE)
+    H.now = H.now + T.REFUSE_CREATURE_SECONDS / 4
+end
+H.Check(T.RefusedCount() <= 5, "only the refusals still running are kept: " .. T.RefusedCount())
 H.inCombat = false
 H.Done("test_targets")

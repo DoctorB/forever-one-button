@@ -101,4 +101,26 @@ H.Tick(0.1)
 H.Check(not ui.icon:IsShown(), "icon hidden when the cast ends")
 H.Equal(ns.Grid.buttons[5].positionText:GetText(), "", "mark removed")
 
+-- Kinds of creature seen casting: players are forgotten on a zone change
+-- (each battleground brings new ones), creatures kept; the table is capped.
+I.ForgetCasters()
+H.targetCast = {name = "Fireball", texture = "fireball"}
+H.units.target.guid = "Creature-0-1-2-3-555-00000001"
+Suggest()
+H.units.target.guid = "Player-1-0000ABCD"
+Suggest()
+H.Equal(I.CasterCount(), 2, "a creature and a player seen casting")
+H.Equal(I.TargetIsCaster(), true, "the player is a caster")
+H.Fire("PLAYER_ENTERING_WORLD")
+H.Equal(I.TargetIsCaster(), false, "zone change: the player forgotten")
+H.units.target.guid = "Creature-0-1-2-3-555-00000002"
+H.Equal(I.TargetIsCaster(), true, "zone change: the creature kept")
+H.Equal(I.CasterCount(), 1, "one left")
+for i = 1, I.MAX_CASTERS + 10 do
+    H.units.target.guid = "Player-1-" .. string.format("%08X", i)
+    I.Suggest()
+end
+H.Check(I.CasterCount() <= I.MAX_CASTERS, "capped: " .. I.CasterCount())
+H.targetCast = nil
+
 H.Done("test_interrupts")

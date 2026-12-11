@@ -96,10 +96,12 @@ function Model.GlobalCooldownHold(id)
     return left ~= nil and left > ns.State.SpellQueueWindow()
 end
 local lastLogged -- the snapshot last written to the diagnostic log
+-- Set when a refresh raised: nothing is published until one completes.
+local refreshFailed = false
 
 -- One refresh: build the queue, derive the pixel head, notify consumers.
 -- An unchanged queue yields the same snapshot object.
-function Model.Refresh()
+local function Refresh()
     local ok, snapshot = pcall(ns.Queue.Build, lastSnapshot)
     if not ok then
         snapshot = {status = ns.STATUS.ERROR, detail = tostring(snapshot), entries = {}, count = 0}
@@ -149,7 +151,7 @@ function Model.Refresh()
     -- (interrupts are urgent and keep their place).
     local global = head ~= nil and not interruptHead and not casting and Model.GlobalCooldownHold(head)
     Model.observation.globalCooldown = global
-    if casting or outOfRange or noTarget or outOfCombat or controlled or global then head = nil end
+    if casting or outOfRange or noTarget or outOfCombat or controlled or global or refreshFailed then head = nil end
 
     local changed = snapshot ~= lastSnapshot or casting ~= lastCasting or outOfRange ~= lastOutOfRange
         or outOfCombat ~= lastOutOfCombat or noTarget ~= lastNoTarget or interruptHead ~= lastInterruptHead
@@ -235,7 +237,24 @@ function Model.Refresh()
         Model.loose = loose
         if ns.Grid and ns.Grid.ShowLoose then ns.Grid.ShowLoose(loose) end
     end
+    refreshFailed = false
     return changed
+end
+
+-- The refresh runs every 50 ms and from events: an error is recorded once
+-- (ns.Fault) instead of reaching the client's error window, and the pixel
+-- shows nothing until a refresh completes, so a half-made decision never
+-- stays on screen looking current. Returns true when the queue changed.
+function Model.Refresh()
+    local ok, changed = pcall(Refresh)
+    if ok then return changed end
+    refreshFailed = true
+    ns.Fault("refresh", changed)
+    if Model.pixelHead ~= nil then
+        Model.pixelHead = nil
+        pcall(ns.Pixel.Update, nil)
+    end
+    return false
 end
 
 -- Forget everything shown, e.g. while the UI is torn down. Nothing obsolete

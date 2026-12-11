@@ -139,17 +139,19 @@ local function SameEncodedSpell(castSpellID)
 end
 
 local SchedulePixelRelease
+local function ReleasePixel(token)
+    if token ~= acknowledgementToken then return end
+    local remaining = suppressionUntil - PixelNow()
+    if remaining > 0.001 then
+        SchedulePixelRelease(token, remaining)
+        return
+    end
+    RenderDiagnosticPixel(desiredSpellID)
+end
+local GuardedRelease = ns.Guard("release", ReleasePixel)
 SchedulePixelRelease = function(token, delay)
     if not C_Timer or not C_Timer.After then return end
-    C_Timer.After(math.max(0.001, delay), function()
-        if token ~= acknowledgementToken then return end
-        local remaining = suppressionUntil - PixelNow()
-        if remaining > 0.001 then
-            SchedulePixelRelease(token, remaining)
-            return
-        end
-        RenderDiagnosticPixel(desiredSpellID)
-    end)
+    C_Timer.After(math.max(0.001, delay), function() GuardedRelease(token) end)
 end
 
 function Pixel.AcknowledgeCast(castSpellID)

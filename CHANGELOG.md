@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Spells refused as "Immune" or "Invalid target" come back**: before, one
+  refusal kept the spell away from that kind of creature, or from that
+  player, until the next /reload, so a short immunity (a boss phase, a
+  player's protective shield) could hide it for the rest of the session,
+  later battlegrounds included. Now a creature that refuses a spell is not
+  asked again for two minutes, a player for 12 seconds and never past the
+  end of the fight, and everything is forgotten when you change zone or
+  enter an instance.
+- **Steadier pace with Heroic Strike, Cleave, Maul, Raptor Strike and
+  Auto Shot**: these attacks no longer make the button wait as if they had
+  started a new global cooldown when the game hides cooldown timers.
+- **No more error popups from the button**: if something goes wrong while
+  the suggestions are worked out, the button keeps quiet until it works
+  again instead of showing a Lua error every moment. `/fob status` lists
+  how many times it happened.
+- Long sessions with many battlegrounds no longer pile up memory for every
+  enemy player seen casting.
+
 ## 1.2.27 - 2026-12-10
 
 ### Fixed

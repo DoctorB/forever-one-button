@@ -543,10 +543,27 @@ end
 -- Player auras are unreadable in combat on Forever; the cast that opened a
 -- buff window is the evidence there.
 local castAt, auraUntil = {}, {}
-local lastAnyCast
+local lastGlobalCast -- the last cast that started the global cooldown
+
+-- Casts that never start the global cooldown. The client has no readable
+-- answer for this, so only the certain cases are listed: the next-swing
+-- attacks (Heroic Strike, Cleave, Maul, Raptor Strike: Defaults.nextSwing,
+-- every rank) and the automatic attacks, Attack (6603) and Auto Shot (75),
+-- which a Hunter's shots report again on every shot. Other off-GCD spells
+-- still count; at worst they delay the next press by the client's spell
+-- queue window, as before.
+State.OFF_GLOBAL = {[6603] = true, [75] = true}
+local function StartsGlobal(spellID, base)
+    if State.OFF_GLOBAL[spellID] or State.OFF_GLOBAL[base] then return false end
+    local nextSwing = ns.Data.Defaults.nextSwing
+    if nextSwing and (nextSwing[spellID] or nextSwing[base]) then return false end
+    return true
+end
+
 function State.NoteCast(spellID)
-    castAt[ns.Ranks.Base(spellID)] = GetTime()
-    lastAnyCast = GetTime()
+    local base = ns.Ranks.Base(spellID)
+    castAt[base] = GetTime()
+    if StartsGlobal(spellID, base) then lastGlobalCast = GetTime() end
 end
 
 -- The global cooldown --------------------------------------------------------
@@ -570,7 +587,8 @@ end
 
 -- Seconds of global cooldown left before spellID can be cast; 0 when it is
 -- not on the global cooldown; nil when the client does not say. Secret
--- timers: counted from our last cast.
+-- timers: counted from our last cast that starts the global cooldown (a
+-- Heroic Strike queued on the swing does not restart it).
 function State.GlobalCooldownLeft(spellID)
     if not (C_Spell and C_Spell.GetSpellCooldown) then return nil end
     local info = Call(C_Spell.GetSpellCooldown, spellID)
@@ -582,7 +600,7 @@ function State.GlobalCooldownLeft(spellID)
     if type(start) == "number" and type(duration) == "number" and start > 0 and duration > 0 then
         return math.max(0, start + duration - GetTime())
     end
-    if lastAnyCast then return math.max(0, lastAnyCast + State.GCD_SECONDS - GetTime()) end
+    if lastGlobalCast then return math.max(0, lastGlobalCast + State.GCD_SECONDS - GetTime()) end
     return nil
 end
 
@@ -711,7 +729,7 @@ frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 pcall(frame.RegisterEvent, frame, "PLAYER_SWING")
 pcall(frame.RegisterEvent, frame, "CHAT_MSG_MONSTER_EMOTE")
 pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.Guard("state", function(_, event, ...)
     if event == "UI_ERROR_MESSAGE" then
         State.NoteError((select(2, ...)))
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -725,4 +743,4 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local duration, swingType = ...
         if type(swingType) == "number" and not ns.IsSecret(swingType) then State.NoteSwing(swingType, duration) end
     end
-end)
+end))

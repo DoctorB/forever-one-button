@@ -335,11 +335,11 @@ frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 for _, event in ipairs({"SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "UPDATE_SHAPESHIFT_FORM"}) do
     pcall(frame.RegisterEvent, frame, event)
 end
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.Guard("queue", function(_, event, ...)
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
         local spellID = select(3, ...)
         if type(spellID) == "number" and not ns.IsSecret(spellID) then ns.Dots.NoteCast(spellID) end
     else
         ns.Trees.Invalidate()
     end
-end)
+end))

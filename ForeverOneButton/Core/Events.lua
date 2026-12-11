@@ -100,10 +100,10 @@ handlers.UNIT_SPELLCAST_FAILED = function(unit, _, spellID)
     ns.Log("failed", spellID)
 end
 
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.Guard("events", function(_, event, ...)
     local handler = handlers[event]
     if handler then handler(...) end
-end)
+end))
 
 -- Registration is guarded: the client rejects unknown event names, and the
 -- Forever event list is only partly verified (docs/FOREVER_API_COMPATIBILITY.md).

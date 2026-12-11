@@ -248,15 +248,17 @@ function AutoFill.Run()
     return changed
 end
 
--- Coalesced request from events.
+-- Coalesced request from events. The timer callback records its errors
+-- (ns.Fault) instead of raising them.
+local RunScheduled = ns.Guard("autofill", function()
+    scheduled = false
+    AutoFill.Run()
+end)
 function AutoFill.Request()
     if scheduled then return end
     if not C_Timer or not C_Timer.After then return AutoFill.Run() end
     scheduled = true
-    C_Timer.After(AutoFill.DELAY_SECONDS, function()
-        scheduled = false
-        AutoFill.Run()
-    end)
+    C_Timer.After(AutoFill.DELAY_SECONDS, RunScheduled)
 end
 
 function AutoFill.SetEnabled(enabled)

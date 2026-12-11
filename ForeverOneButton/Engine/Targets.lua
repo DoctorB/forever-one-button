@@ -4,8 +4,10 @@
 --   * creature-type rules (Data/TargetRules.lua): Exorcism only on undead
 --     and demons, Polymorph only on humanoids, beasts and critters...;
 --   * refusals seen: a cast the client refuses with "Invalid target" or
---     "Immune" marks the spell for that kind of creature (its NPC ID, or the
---     unit itself for players) until the next /reload;
+--     "Immune" marks the spell for that kind of creature (its NPC ID) for
+--     REFUSE_CREATURE_SECONDS, or for that one player for
+--     REFUSE_PLAYER_SECONDS or until the fight ends; all of them are
+--     forgotten on a zone or instance change;
 --   * positional refusals: "You must be behind your target" (Garrote...)
 --     holds the spell back on that one target only, until the target
 --     changes (also when its GUID cannot be read), so the next opener is
@@ -83,7 +85,7 @@ function Targets.Key()
 end
 
 -- Answers ----------------------------------------------------------------------
-local refused = {} -- [target key] = {[rank-1 id] = true}
+local refused = {} -- [target key] = {[rank-1 id] = GetTime() until which it is refused}
 local behind = {}  -- [rank-1 id] = {guid = GUID or nil, epoch = target epoch}
 local stronger = {} -- [rank-1 id] = GetTime() until which a stronger aura blocks it
 local notYet = {} -- [rank-1 id] = GetTime() until which a refused reactive ability waits
@@ -113,7 +115,8 @@ end
 function Targets.Allows(spellID)
     local base = ns.Ranks.Base(spellID)
     local creature, key = Target()
-    if key and refused[key] and refused[key][base] then return false end
+    local refusedUntil = key and refused[key] and refused[key][base]
+    if refusedUntil and GetTime() < refusedUntil then return false end
     if stronger[base] and GetTime() < stronger[base] then return false end
     if notYet[base] and GetTime() < notYet[base] then return false end
     local held = behind[base]
@@ -140,12 +143,57 @@ function Targets.Held(spellID)
     return (stronger[base] ~= nil and now < stronger[base]) or (notYet[base] ~= nil and now < notYet[base])
 end
 
+-- How long a refusal lasts. The rule exists so that a creature immune to a
+-- spell (an elemental immune to its school, a creature type the spell
+-- cannot affect) is not offered that spell again and again (1.1.1). Until
+-- 1.2.27 it lasted until the /reload, so a passing immunity (a boss phase,
+-- a player's protective shield in a battleground) kept the spell away for
+-- the whole session, battlegrounds after included.
+-- * A kind of creature: two minutes, longer than a usual fight, so a truly
+--   immune kind costs at most one refused press per fight or two; a passing
+--   immunity keeps the spell away for two minutes at most.
+-- * A player: 12 s, the longest immunity a player can raise (Divine Shield
+--   12 s, Ice Block and Blessing of Protection 10 s), and never past the
+--   end of the fight.
+Targets.REFUSE_CREATURE_SECONDS = 120
+Targets.REFUSE_PLAYER_SECONDS = 12
+
+local function CreatureKey(key)
+    return key:sub(1, 4) == "npc:"
+end
+
+-- Drops refusals that have run out (and, with `players`, every refusal of
+-- a player); refusals are rare, so this runs when one is added.
+local function Prune(now, players)
+    for key, spells in pairs(refused) do
+        local any = false
+        for base, untilAt in pairs(spells) do
+            if now >= untilAt or (players and not CreatureKey(key)) then
+                spells[base] = nil
+            else
+                any = true
+            end
+        end
+        if not any then refused[key] = nil end
+    end
+end
+
 function Targets.Refuse(spellID, key)
     if not (spellID and key) then return end
+    local now = GetTime()
+    Prune(now, false)
+    local seconds = CreatureKey(key) and Targets.REFUSE_CREATURE_SECONDS or Targets.REFUSE_PLAYER_SECONDS
     refused[key] = refused[key] or {}
-    refused[key][ns.Ranks.Base(spellID)] = true
+    refused[key][ns.Ranks.Base(spellID)] = now + seconds
     cachedAt = nil
     ns.Log("refused", spellID, key)
+end
+
+-- Number of targets with a refusal still recorded (tests).
+function Targets.RefusedCount()
+    local count = 0
+    for _ in pairs(refused) do count = count + 1 end
+    return count
 end
 
 -- True while the target is the one of the last Pick Pocket / Sap.
@@ -285,9 +333,22 @@ pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_FAILED", "player")
 pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
 pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
 pcall(frame.RegisterEvent, frame, "PLAYER_TARGET_CHANGED")
-frame:SetScript("OnEvent", function(_, event, ...)
+pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_ENABLED")
+pcall(frame.RegisterEvent, frame, "PLAYER_ENTERING_WORLD")
+frame:SetScript("OnEvent", ns.Guard("targets", function(_, event, ...)
     if event == "PLAYER_TARGET_CHANGED" then
         targetEpoch = targetEpoch + 1
+        cachedAt = nil
+        return
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        -- A player's immunity does not outlast the fight.
+        Prune(GetTime(), true)
+        cachedAt = nil
+        return
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- Another zone or instance: what was refused there says nothing here.
+        wipe(refused)
+        wipe(behind)
         cachedAt = nil
         return
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -325,4 +386,4 @@ frame:SetScript("OnEvent", function(_, event, ...)
         errorAt = GetTime()
     end
     Pair()
-end)
+end))

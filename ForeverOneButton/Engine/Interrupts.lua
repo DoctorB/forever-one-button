@@ -59,8 +59,12 @@ function Interrupts.TargetCast()
 end
 
 -- Kinds of creature seen casting this session ("npc:<id>" from
--- Targets.Key): the rotation keeps rage for the kick against them.
+-- Targets.Key, or a player's GUID): the rotation keeps rage for the kick
+-- against them. Players are forgotten on a zone or instance change (each
+-- battleground brings new GUIDs); past MAX_CASTERS the table starts over.
 local casters = {}
+local casterCount = 0
+Interrupts.MAX_CASTERS = 500
 
 -- true when the target is of a kind seen casting, false when it is not,
 -- nil when the target cannot be told apart.
@@ -70,7 +74,25 @@ function Interrupts.TargetIsCaster()
     return casters[key] == true
 end
 
-function Interrupts.ForgetCasters() casters = {} end
+function Interrupts.ForgetCasters() casters, casterCount = {}, 0 end
+
+function Interrupts.CasterCount() return casterCount end
+
+local function NoteCaster(key)
+    if casters[key] then return end
+    if casterCount >= Interrupts.MAX_CASTERS then Interrupts.ForgetCasters() end
+    casters[key] = true
+    casterCount = casterCount + 1
+end
+
+local function ForgetPlayerCasters()
+    for key in pairs(casters) do
+        if key:sub(1, 4) ~= "npc:" then
+            casters[key] = nil
+            casterCount = casterCount - 1
+        end
+    end
+end
 
 local function Worthy()
     if not ns.State.TargetAttackable() then return false end
@@ -117,7 +139,7 @@ function Interrupts.Suggest()
     if not cast then return nil end
     if not Worthy() then Interrupts.why = "trivial"; return nil end
     local key = ns.Targets.Key()
-    if key then casters[key] = true end
+    if key then NoteCaster(key) end
     local tried = {}
     local mode = ns.Settings.Feature("interruptMode")
     local shielded = cast.notInterruptible == true
@@ -152,4 +174,8 @@ end
 local frame = CreateFrame("Frame")
 Interrupts.frame = frame
 frame:RegisterEvent("SPELLS_CHANGED")
-frame:SetScript("OnEvent", Interrupts.Invalidate)
+pcall(frame.RegisterEvent, frame, "PLAYER_ENTERING_WORLD")
+frame:SetScript("OnEvent", ns.Guard("interrupts", function(_, event)
+    if event == "PLAYER_ENTERING_WORLD" then ForgetPlayerCasters() return end
+    Interrupts.Invalidate()
+end))

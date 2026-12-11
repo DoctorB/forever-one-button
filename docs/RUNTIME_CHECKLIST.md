@@ -379,6 +379,15 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   invariato (40 lanci al minuto, intervallo mediano 1,50 s contro 1,49);
   363 head con flag `g`; Rend e Sunder senza rifiuti. Restano Shield Slam
   (38), Shield Bash (25, le interruzioni non aspettano) e Revenge (19).
+- 2026-12-11, rifiuti a tempo, errori contenuti, GCD senza colpi al
+  turno (non pubblicata): (a) una spell rifiutata con "Immune"/"Invalid
+  target" torna proposta su quel tipo di creatura dopo 2 minuti, su un
+  giocatore dopo 12 s o a fine combattimento, e dopo un cambio di zona o
+  d'istanza (riga `refused` nel log, poi di nuovo la spell); (b) con i
+  timer segreti Heroic Strike o Auto Shot non allungano l'attesa del GCD
+  (nessun flag `g` in più dopo di essi); (c) nessun errore Lua nella
+  finestra del client; righe `fault|...` nel log e `errors in ...` in
+  `/fob status` solo se qualcosa si rompe. Da verificare.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
