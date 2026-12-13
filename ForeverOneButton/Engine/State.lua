@@ -500,6 +500,14 @@ function State.TargetDistanceBounds()
 end
 
 -- Player ------------------------------------------------------------------
+-- On a mount or a flight path: the add-on idles (Bridge/Model.lua). Any
+-- press would dismount the player or fail.
+function State.Mounted()
+    if Plain(Call(IsMounted)) == true then return true end
+    if Plain(Call(UnitOnTaxi, "player")) == true then return true end
+    return false
+end
+
 function State.Stealthed()
     return Plain(Call(IsStealthed))
 end

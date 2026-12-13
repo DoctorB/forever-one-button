@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.29 - 2026-12-13
+
+### Changed
+
+- **Quiet while mounted**: on a mount or on a flight path the button shows
+  nothing and suggests nothing, so no ability knocks you off your mount.
+  It comes back as soon as you are on foot.
+
 ## 1.2.28 - 2026-12-11
 
 ### Fixed

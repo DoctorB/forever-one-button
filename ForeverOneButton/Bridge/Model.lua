@@ -99,10 +99,16 @@ local lastLogged -- the snapshot last written to the diagnostic log
 -- Set when a refresh raised: nothing is published until one completes.
 local refreshFailed = false
 
+-- Mounted or on a flight path (owner request 2026-12-13): an empty queue,
+-- no interrupt, defensive or pixel press, until the player is on foot.
+local IDLE = {status = ns.STATUS.OK, entries = {}, count = 0, detail = "mounted", mounted = true}
+
 -- One refresh: build the queue, derive the pixel head, notify consumers.
 -- An unchanged queue yields the same snapshot object.
 local function Refresh()
-    local ok, snapshot = pcall(ns.Queue.Build, lastSnapshot)
+    local mounted = ns.State.Mounted() == true
+    local ok, snapshot = true, IDLE
+    if not mounted then ok, snapshot = pcall(ns.Queue.Build, lastSnapshot ~= IDLE and lastSnapshot or nil) end
     if not ok then
         snapshot = {status = ns.STATUS.ERROR, detail = tostring(snapshot), entries = {}, count = 0}
         if lastSnapshot and lastSnapshot.status == ns.STATUS.ERROR and lastSnapshot.detail == snapshot.detail then
@@ -119,7 +125,8 @@ local function Refresh()
     -- pixel ahead of the rotation when it has a cell; only the emergency
     -- heal comes before it. Engine/Interrupts.lua already checks readiness,
     -- reach and the debounce after a cast.
-    local okInterrupt, interrupt = pcall(ns.Interrupts.Suggest)
+    local okInterrupt, interrupt = true, nil
+    if not mounted then okInterrupt, interrupt = pcall(ns.Interrupts.Suggest) end
     if not okInterrupt then interrupt = nil end
     local interruptSlot = interrupt and interrupt.id and ns.Actions.SlotFor(interrupt.id)
     local interruptHead = (interruptSlot and not selfHeal and interruptSlot ~= Model.SKIPPED_SLOT) == true
@@ -127,6 +134,7 @@ local function Refresh()
     local outOfRange = head ~= nil and not casting and not selfHeal and ConfirmedOutOfRange(head)
     local noTarget = head ~= nil and not casting and not selfHeal and AttackWithoutTarget(snapshot, head, headEntry)
     Model.observation.casting = casting
+    Model.observation.mounted = mounted
     Model.observation.outOfRange = outOfRange
     Model.observation.noTarget = noTarget
     -- Combat-only pixel (owner decision 2026-10-15, default on): out of combat
@@ -191,7 +199,8 @@ local function Refresh()
 
     -- Defensive row: beside the grid. Only the emergency heal (Queue.Build)
     -- reaches the pixel.
-    local okDefense, row = pcall(ns.Defensives.Suggest)
+    local okDefense, row = true, nil
+    if not mounted then okDefense, row = pcall(ns.Defensives.Suggest) end
     if not okDefense then row = nil end
     local signature = ""
     for _, entry in ipairs(row and row.entries or {}) do
@@ -207,7 +216,7 @@ local function Refresh()
     -- log line also says why nothing was suggested while the target casts,
     -- and "noslot" when the suggestion has no cell to press.
     local before = Model.interrupt
-    local why = okInterrupt and ns.Interrupts.why or nil
+    local why = mounted and "mounted" or (okInterrupt and ns.Interrupts.why or nil)
     if interrupt and interrupt.id and not interruptHead then
         why = (why and why .. "," or "") .. (selfHeal and "heal" or "noslot")
     end
@@ -225,7 +234,7 @@ local function Refresh()
     -- 2026-11-16): the warning above the grid and a log line on change.
     -- The line carries the plate readings (State.looseDetail).
     local loose, detail = 0, "-"
-    if ns.InCombat() and ns.State.InGroup() then
+    if not mounted and ns.InCombat() and ns.State.InGroup() then
         loose = ns.State.LooseCount()
         detail = ns.State.looseDetail
     end
