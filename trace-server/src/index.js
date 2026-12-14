@@ -2,6 +2,7 @@
 //   GET  /            the page: paste the line from /fob share, send it
 //   POST /api/share   the pasted line (text/plain) -> stored in KV, summary back
 //   POST /api/regia/report   an error report sent by Regia (JSON) -> stored in KV
+//   POST /api/babbodefense/run   an anonymous BabboDefense run report (JSON) -> stored in KV
 //   GET  /admin       the owner's list page (token in the #fragment, kept in localStorage)
 //   GET  /admin/list  ?prefix=&cursor=   (Authorization: Bearer ADMIN_TOKEN)
 //   GET  /admin/get   ?key=              (same)
@@ -12,9 +13,10 @@ import { page } from "./page.js";
 import { adminPage } from "./admin-page.js";
 import { FAVICON } from "./favicon.js";
 import { parseReport, reportMeta, reportKey, ReportError, MAX_REPORT_BYTES } from "./regia.js";
+import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES } from "./babbodefense.js";
 
 // Logs are deleted by KV itself after this long (privacy notice: 180 days).
-export const KEEP_SECONDS = 180 * 24 * 3600;
+const KEEP_SECONDS = 180 * 24 * 3600;   // not exported: a Worker module may export only its handler
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -119,6 +121,27 @@ async function regiaReport(request, env) {
   }
 }
 
+// BabboDefense run reports: sent by the game at the end of a run (the player can turn them off in the settings).
+// Same rate limit, retention and no-IP rule as the other reports.
+async function babboRun(request, env) {
+  if (env.LIMITER) {
+    const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+    if (!success) return json({ ok: false, code: "rate" }, 429);
+  }
+  try {
+    const raw = await readLimited(request, MAX_RUN_BYTES);
+    const run = parseRun(raw);
+    const id = crypto.randomUUID();
+    await env.SHARES.put(runKey(new Date(), id), JSON.stringify(run), { expirationTtl: KEEP_SECONDS, metadata: runMeta(run) });
+    return json({ ok: true, id });
+  } catch (error) {
+    if (error instanceof RunError) return json({ ok: false, code: error.code, message: error.message }, 400);
+    if (error instanceof ShareError) return json({ ok: false, code: error.code }, 413);
+    console.error("babbodefense run failed", error);
+    return json({ ok: false, code: "server" }, 500);
+  }
+}
+
 async function admin(request, env, url) {
   const auth = request.headers.get("Authorization") ?? "";
   if (!sameSecret(auth.replace(/^Bearer /, ""), env.ADMIN_TOKEN)) return json({ ok: false }, 404);
@@ -153,6 +176,10 @@ export default {
     if (url.pathname === "/api/regia/report") {
       if (request.method !== "POST") return json({ ok: false, code: "method" }, 405);
       return regiaReport(request, env);
+    }
+    if (url.pathname === "/api/babbodefense/run") {
+      if (request.method !== "POST") return json({ ok: false, code: "method" }, 405);
+      return babboRun(request, env);
     }
     if (url.pathname === "/favicon.svg" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(FAVICON, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", ...SECURITY_HEADERS } });

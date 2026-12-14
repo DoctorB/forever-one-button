@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseRun, runMeta, runKey, RunError } from "../src/babbodefense.js";
+
+const good = {
+  v: 1, install: "0f8fad5b-d9cb-469f-a165-70867728950e", build: "a3228f3", version: "1.0.0-BETA", os: "Mac OS X 26.2",
+  lang: "it", difficulty: 1, biome: "desertum", hero: "Ingegnera", result: "vittoria", sector: 3, wave: 8, core: 18, coreMax: 30,
+  kills: 980, seconds: 1210, score: 52000, perks: ["Crit:1", "FireRate:0"], bonus: [{ s: 1, w: 7, g: "minkia" }],
+  towers: { Mitragliera: 9, Laser: 4 }, waves: [{ s: 1, w: 1, core: 30, gold: 40, towers: 3, kills: 12, leaks: 0, secs: 35 }],
+  at: "2026-12-14T11:00:00Z",
+};
+
+test("a valid run is kept with every field", () => {
+  const r = parseRun(JSON.stringify(good));
+  assert.equal(r.result, "vittoria");
+  assert.equal(r.waves.length, 1);
+  assert.deepEqual(r.towers, { Mitragliera: 9, Laser: 4 });
+  assert.equal(runMeta(r).core, "18/30");
+});
+
+test("unknown values and wrong types are refused", () => {
+  for (const bad of [{ v: 2 }, { install: "x" }, { result: "pareggio" }, { biome: "luna" }, { difficulty: 7 },
+    { bonus: [{ s: 1, w: 1, g: "pippo" }] }, { waves: [{ s: 9 }] }, { core: -1 }, { at: "ieri" }]) {
+    assert.throws(() => parseRun(JSON.stringify({ ...good, ...bad })), RunError);
+  }
+  assert.throws(() => parseRun("non json"), RunError);
+});
+
+test("long lists are cut, long texts trimmed", () => {
+  const r = parseRun(JSON.stringify({ ...good, perks: Array(40).fill("Crit:2"), os: "x".repeat(300) }));
+  assert.equal(r.perks.length, 12);
+  assert.equal(r.os.length, 60);
+});
+
+test("keys sort by date under bd/", () => {
+  assert.match(runKey(new Date("2026-12-14T11:22:33Z"), "id"), /^bd\/2026-12-14\/112233-id\.json$/);
+});

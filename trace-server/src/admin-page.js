@@ -43,7 +43,7 @@ pre { background:var(--card); border:1px solid var(--line); border-radius:10px; 
 <body>
 <main>
 <h1>Log e segnalazioni</h1>
-<div class="tabs"><button data-mode="fob">Forever One Button</button><button data-mode="regia">Regia</button></div>
+<div class="tabs"><button data-mode="fob">Forever One Button</button><button data-mode="regia">Regia</button><button data-mode="bd">BabboDefense</button></div>
 <div id="summary">Caricamento…</div>
 <div id="actions" hidden><button id="seen">Segna tutti come visti</button><button id="forget" class="plain">Dimentica il token su questo browser</button></div>
 <div class="card" id="card" hidden><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
@@ -71,8 +71,11 @@ pre { background:var(--card); border:1px solid var(--line); border-radius:10px; 
     regia: { prefix: "regia/", title: "Segnalazioni di Regia", none: "Nessuna segnalazione nuova", one: " segnalazione nuova", many: " segnalazioni nuove",
       cols: ["Ricevuto (UTC)", "Regia", "Sistema", "Fonte", "Fase", "Installazione", "Messaggio"],
       row: (m) => [m.regia, m.os, m.source, m.kind, m.install, m.message], open: true },
+    bd: { prefix: "bd/", title: "Partite di BabboDefense", none: "Nessuna partita nuova", one: " partita nuova", many: " partite nuove",
+      cols: ["Ricevuto (UTC)", "Esito", "Livello", "Bioma", "Settore", "Ondata", "Nucleo", "Minuti", "Build", "Installazione"],
+      row: (m) => [m.result, ["Minchia", "Babbo", "Uber"][m.difficulty] ?? m.difficulty, m.biome, m.sector, m.wave, m.core, m.minutes, m.build, m.install], open: true },
   };
-  let mode = store.get("fob-admin-mode") === "regia" ? "regia" : "fob";
+  let mode = MODES[store.get("fob-admin-mode")] ? store.get("fob-admin-mode") : "fob";
   const when = (key) => { const m = /^[a-z]+\\/(\\d{4}-\\d{2}-\\d{2})\\/(\\d{2})(\\d{2})(\\d{2})-/.exec(key); return m ? m[1] + " " + m[2] + ":" + m[3] : key; };
   const cell = (row, text, cls) => { const td = document.createElement("td"); td.textContent = text ?? "?"; if (cls) td.className = cls; row.appendChild(td); };
   const detail = document.getElementById("detail");
@@ -99,7 +102,7 @@ pre { background:var(--card); border:1px solid var(--line); border-radius:10px; 
       cursor = page.cursor;
     } while (cursor);
     objects.sort((a, b) => (a.key < b.key ? 1 : -1));
-    const seenKey = mode === "fob" ? "fob-admin-seen" : "regia-admin-seen";
+    const seenKey = mode + "-admin-seen";
     const seen = store.get(seenKey) ?? "";
     const fresh = objects.filter((o) => o.key > seen).length;
     summary.textContent = fresh === 0 ? M.none + " (" + objects.length + " in totale)."
