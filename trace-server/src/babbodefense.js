@@ -7,6 +7,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const RESULTS = new Set(["vittoria", "sconfitta", "abbandono"]);
 const BIOMES = new Set(["sudatorium", "emoroider", "desertum"]);
 const GENERALS = new Set(["masturzio", "minkia", "anziano"]);
+const ID = /^[a-z_]{1,20}$/;
+const WEEK = /^\d{4}-W\d{2}$/;
 
 export class RunError extends Error {
   constructor(code, message) {
@@ -68,6 +70,18 @@ export function parseRun(raw) {
   if (j.towers && typeof j.towers === "object" && !Array.isArray(j.towers))
     for (const [k, v] of Object.entries(j.towers).slice(0, 10)) towers[text(k, 20, "towers.key", true)] = int(v, 0, 500, "towers.value");
 
+  // War Bulletin runs (weekly challenge): the week, the level, the active malus and the favour.
+  let bulletin;
+  if (j.mode === "bollettino") {
+    const week = text(j.week, 8, "week", true);
+    if (!WEEK.test(week)) throw new RunError("field", "Field week must look like 2026-W51.");
+    const affixes = Array.isArray(j.affixes) ? j.affixes.slice(0, 4).map((a, i) => text(a, 20, `affixes[${i}]`, true)) : [];
+    if (affixes.some((a) => !ID.test(a))) throw new RunError("field", "Unknown affix.");
+    const favor = text(j.favor, 20, "favor");
+    if (favor !== undefined && !ID.test(favor)) throw new RunError("field", "Unknown favour.");
+    bulletin = { week, level: int(j.bulletin, 1, 99, "bulletin"), affixes, favor };
+  }
+
   return {
     v: 1,
     install,
@@ -90,6 +104,7 @@ export function parseRun(raw) {
     bonus,
     towers,
     waves,
+    ...(bulletin ? { mode: "bollettino", bulletin } : {}),
     at,
   };
 }
@@ -99,6 +114,7 @@ export function runMeta(r) {
   return {
     result: r.result, difficulty: r.difficulty, biome: r.biome, sector: r.sector, wave: r.wave,
     core: `${r.core}/${r.coreMax}`, minutes: Math.round(r.seconds / 60), build: r.build ?? "", install: r.install.slice(0, 8),
+    ...(r.bulletin ? { bulletin: `${r.bulletin.week} +${r.bulletin.level}` } : {}),
   };
 }
 

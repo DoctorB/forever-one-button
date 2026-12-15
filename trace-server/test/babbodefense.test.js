@@ -35,3 +35,15 @@ test("long lists are cut, long texts trimmed", () => {
 test("keys sort by date under bd/", () => {
   assert.match(runKey(new Date("2026-12-14T11:22:33Z"), "id"), /^bd\/2026-12-14\/112233-id\.json$/);
 });
+
+test("keeps the War Bulletin fields", () => {
+  const r = parseRun(JSON.stringify({ ...good, mode: "bollettino", week: "2026-W51", bulletin: 7, affixes: ["rinforzati", "scudati"], favor: "cassa_minkia" }));
+  assert.deepEqual(r.bulletin, { week: "2026-W51", level: 7, affixes: ["rinforzati", "scudati"], favor: "cassa_minkia" });
+  assert.equal(runMeta(r).bulletin, "2026-W51 +7");
+});
+
+test("refuses a bad bulletin week or affix", () => {
+  const base = { ...good, mode: "bollettino", bulletin: 2 };
+  assert.throws(() => parseRun(JSON.stringify({ ...base, week: "settimana" })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, week: "2026-W51", affixes: ["<script>"] })), RunError);
+});
