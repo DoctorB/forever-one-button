@@ -7,8 +7,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const RESULTS = new Set(["vittoria", "sconfitta", "abbandono"]);
 const BIOMES = new Set(["sudatorium", "emoroider", "desertum"]);
 const GENERALS = new Set(["masturzio", "minkia", "anziano"]);
-const ID = /^[a-z_]{1,20}$/;
-const WEEK = /^\d{4}-W\d{2}$/;
+// War Bulletin ids, as in the game's Bulletin.cs.
+const AFFIXES = new Set(["rinforzati", "di_corsa", "inflazione", "nebbia", "solidali", "pozza_di_linfa", "rigenerazione",
+  "scudati", "boss_gonfiato", "fantasmi", "terremoto", "stormo"]);
+const FAVORS = new Set(["saldi_masturzio", "cassa_minkia", "rimborso_pieno", "nucleo_blindato", "munizioni_extra", "doppia_chiamata"]);
+const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+const MAX_LEVEL = 9999;   // the game has no top level: each win unlocks the next
 
 export class RunError extends Error {
   constructor(code, message) {
@@ -73,13 +77,17 @@ export function parseRun(raw) {
   // War Bulletin runs (weekly challenge): the week, the level, the active malus and the favour.
   let bulletin;
   if (j.mode === "bollettino") {
-    const week = text(j.week, 8, "week", true);
+    // Checked whole, before any cut: a longer value is refused, not shortened into a valid one.
+    const week = text(j.week, 100, "week", true);
     if (!WEEK.test(week)) throw new RunError("field", "Field week must look like 2026-W51.");
-    const affixes = Array.isArray(j.affixes) ? j.affixes.slice(0, 4).map((a, i) => text(a, 20, `affixes[${i}]`, true)) : [];
-    if (affixes.some((a) => !ID.test(a))) throw new RunError("field", "Unknown affix.");
-    const favor = text(j.favor, 20, "favor");
-    if (favor !== undefined && !ID.test(favor)) throw new RunError("field", "Unknown favour.");
-    bulletin = { week, level: int(j.bulletin, 1, 99, "bulletin"), affixes, favor };
+    if (j.affixes !== undefined && !Array.isArray(j.affixes)) throw new RunError("field", "Field affixes must be a list.");
+    const affixes = (j.affixes ?? []).map((a, i) => text(a, 100, `affixes[${i}]`, true));
+    if (affixes.length > 4) throw new RunError("field", "Too many affixes.");
+    if (affixes.some((a) => !AFFIXES.has(a))) throw new RunError("field", "Unknown affix.");
+    if (new Set(affixes).size !== affixes.length) throw new RunError("field", "Repeated affix.");
+    const favor = text(j.favor, 100, "favor");
+    if (favor !== undefined && !FAVORS.has(favor)) throw new RunError("field", "Unknown favour.");
+    bulletin = { week, level: int(j.bulletin, 1, MAX_LEVEL, "bulletin"), affixes, favor };
   }
 
   return {

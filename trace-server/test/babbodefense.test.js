@@ -45,5 +45,27 @@ test("keeps the War Bulletin fields", () => {
 test("refuses a bad bulletin week or affix", () => {
   const base = { ...good, mode: "bollettino", bulletin: 2 };
   assert.throws(() => parseRun(JSON.stringify({ ...base, week: "settimana" })), RunError);
-  assert.throws(() => parseRun(JSON.stringify({ ...base, week: "2026-W51", affixes: ["<script>"] })), RunError);
+  for (const week of ["2026-W00", "2026-W54", "2026-W99", "2026-W51-old", "2026-W51<script>"])
+    assert.throws(() => parseRun(JSON.stringify({ ...base, week })), RunError, week);
+  const ok = { ...base, week: "2026-W53" };
+  assert.throws(() => parseRun(JSON.stringify({ ...ok, affixes: ["<script>"] })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...ok, affixes: ["pippo"] })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...ok, affixes: ["stormo", "stormo"] })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...ok, affixes: ["rinforzati", "scudati", "stormo", "nebbia", "fantasmi"] })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...ok, favor: "regalo" })), RunError);
+});
+
+test("bulletin level: no top level in the game, a missing level is refused, the favour is optional", () => {
+  const base = { ...good, mode: "bollettino", week: "2026-W51" };
+  assert.equal(parseRun(JSON.stringify({ ...base, bulletin: 100 })).bulletin.level, 100);
+  assert.throws(() => parseRun(JSON.stringify(base)), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, bulletin: 0 })), RunError);
+  assert.equal(parseRun(JSON.stringify({ ...base, bulletin: 3 })).bulletin.favor, undefined);
+});
+
+test("a normal run has no bulletin fields", () => {
+  const r = parseRun(JSON.stringify(good));
+  assert.equal("mode" in r, false);
+  assert.equal("bulletin" in r, false);
+  assert.equal(runMeta(r).bulletin, undefined);
 });
