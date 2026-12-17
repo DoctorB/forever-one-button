@@ -72,8 +72,8 @@ pre { background:var(--card); border:1px solid var(--line); border-radius:10px; 
       cols: ["Ricevuto (UTC)", "Regia", "Sistema", "Fonte", "Fase", "Installazione", "Messaggio"],
       row: (m) => [m.regia, m.os, m.source, m.kind, m.install, m.message], open: true },
     bd: { prefix: "bd/", title: "Partite di BabboDefense", none: "Nessuna partita nuova", one: " partita nuova", many: " partite nuove",
-      cols: ["Ricevuto (UTC)", "Esito", "Livello", "Bioma", "Bollettino", "Settore", "Ondata", "Nucleo", "Minuti", "Build", "Installazione"],
-      row: (m) => [m.result, ["Minchia", "Babbo", "Uber"][m.difficulty] ?? m.difficulty, m.biome, m.bulletin ?? "", m.sector, m.wave, m.core, m.minutes, m.build, m.install], open: true },
+      cols: ["Ricevuto (UTC)", "Esito", "Livello", "Bioma", "Modalità", "Settore", "Ondata", "Nucleo", "Minuti", "Build", "Installazione"],
+      row: (m) => [m.result, ["Minchia", "Babbo", "Uber"][m.difficulty] ?? m.difficulty, m.biome, [m.edition, m.tutorial ? "addestramento: " + m.tutorial : "", m.bulletin].filter(Boolean).join(" · "), m.sector, m.wave, m.core, m.minutes, m.build, m.install], open: true },
   };
   let mode = MODES[store.get("fob-admin-mode")] ? store.get("fob-admin-mode") : "fob";
   const when = (key) => { const m = /^[a-z]+\\/(\\d{4}-\\d{2}-\\d{2})\\/(\\d{2})(\\d{2})(\\d{2})-/.exec(key); return m ? m[1] + " " + m[2] + ":" + m[3] : key; };

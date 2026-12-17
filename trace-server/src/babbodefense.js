@@ -14,6 +14,7 @@ const FAVORS = new Set(["saldi_masturzio", "cassa_minkia", "rimborso_pieno", "nu
 const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 const MAX_LEVEL = 9999;
 const PHASES = new Set(["Break", "Wave", "Victory", "Defeat"]);
+const STEP = /^[a-z0-9]{1,20}$/;
 const TOWER_LEVEL = /^[A-Za-z]{1,20}:[1-9]$/;   // the game has no top level: each win unlocks the next
 
 export class RunError extends Error {
@@ -102,6 +103,15 @@ export function parseRun(raw) {
     };
   }
 
+  // The free demo marks its reports; the tutorial sends one at its end (finished or left) with the step it stopped at.
+  const edition = j.edition === undefined ? undefined : text(j.edition, 10, "edition");
+  if (edition !== undefined && edition !== "demo") throw new RunError("field", "Unknown edition.");
+  let tutorialStep;
+  if (j.mode === "addestramento") {
+    tutorialStep = text(j.step, 40, "step", true);
+    if (!STEP.test(tutorialStep)) throw new RunError("field", "Unknown tutorial step.");
+  }
+
   // War Bulletin runs (weekly challenge): the week, the level, the active malus and the favour.
   let bulletin;
   if (j.mode === "bollettino") {
@@ -140,7 +150,9 @@ export function parseRun(raw) {
     bonus,
     towers,
     waves,
+    ...(edition ? { edition } : {}),
     ...(last ? { last } : {}),
+    ...(tutorialStep ? { mode: "addestramento", step: tutorialStep } : {}),
     ...(bulletin ? { mode: "bollettino", bulletin } : {}),
     at,
   };
@@ -152,6 +164,8 @@ export function runMeta(r) {
     result: r.result, difficulty: r.difficulty, biome: r.biome, sector: r.sector, wave: r.wave,
     core: `${r.core}/${r.coreMax}`, minutes: Math.round(r.seconds / 60), build: r.build ?? "", install: r.install.slice(0, 8),
     ...(r.bulletin ? { bulletin: `${r.bulletin.week} +${r.bulletin.level}` } : {}),
+    ...(r.edition ? { edition: r.edition } : {}),
+    ...(r.step ? { tutorial: r.step } : {}),
   };
 }
 

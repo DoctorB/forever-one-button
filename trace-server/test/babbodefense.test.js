@@ -78,3 +78,15 @@ test("keeps the wave a lost run ended in", () => {
   for (const bad of [{ ...last, w: 9 }, { ...last, phase: "Boh" }, { ...last, towers: ["Laser"] }, { ...last, leaked: [] }, "x"])
     assert.throws(() => parseRun(JSON.stringify({ ...good, last: bad })), RunError);
 });
+
+test("keeps the demo edition and the tutorial step", () => {
+  const r = parseRun(JSON.stringify({ ...good, edition: "demo", mode: "addestramento", step: "ondata2", result: "abbandono" }));
+  assert.equal(r.edition, "demo");
+  assert.equal(r.mode, "addestramento");
+  assert.equal(r.step, "ondata2");
+  assert.equal(runMeta(r).tutorial, "ondata2");
+  assert.equal(parseRun(JSON.stringify(good)).edition, undefined);
+  assert.throws(() => parseRun(JSON.stringify({ ...good, edition: "full" })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...good, mode: "addestramento" })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...good, mode: "addestramento", step: "<b>" })), RunError);
+});
