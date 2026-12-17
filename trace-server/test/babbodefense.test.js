@@ -69,3 +69,12 @@ test("a normal run has no bulletin fields", () => {
   assert.equal("bulletin" in r, false);
   assert.equal(runMeta(r).bulletin, undefined);
 });
+
+test("keeps the wave a lost run ended in", () => {
+  const last = { s: 3, w: 4, phase: "Defeat", coreStart: 35, gold: 120, leaked: { Guscioduro: { n: 2, dmg: 4 } }, towers: ["Laser:3", "Arco:1"] };
+  const r = parseRun(JSON.stringify({ ...good, result: "sconfitta", last }));
+  assert.deepEqual(r.last, last);
+  assert.equal(parseRun(JSON.stringify(good)).last, undefined);
+  for (const bad of [{ ...last, w: 9 }, { ...last, phase: "Boh" }, { ...last, towers: ["Laser"] }, { ...last, leaked: [] }, "x"])
+    assert.throws(() => parseRun(JSON.stringify({ ...good, last: bad })), RunError);
+});

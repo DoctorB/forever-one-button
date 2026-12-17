@@ -12,7 +12,9 @@ const AFFIXES = new Set(["rinforzati", "di_corsa", "inflazione", "nebbia", "soli
   "scudati", "boss_gonfiato", "fantasmi", "terremoto", "stormo"]);
 const FAVORS = new Set(["saldi_masturzio", "cassa_minkia", "rimborso_pieno", "nucleo_blindato", "munizioni_extra", "doppia_chiamata"]);
 const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
-const MAX_LEVEL = 9999;   // the game has no top level: each win unlocks the next
+const MAX_LEVEL = 9999;
+const PHASES = new Set(["Break", "Wave", "Victory", "Defeat"]);
+const TOWER_LEVEL = /^[A-Za-z]{1,20}:[1-9]$/;   // the game has no top level: each win unlocks the next
 
 export class RunError extends Error {
   constructor(code, message) {
@@ -74,6 +76,32 @@ export function parseRun(raw) {
   if (j.towers && typeof j.towers === "object" && !Array.isArray(j.towers))
     for (const [k, v] of Object.entries(j.towers).slice(0, 10)) towers[text(k, 20, "towers.key", true)] = int(v, 0, 500, "towers.value");
 
+  // The wave a lost or abandoned run ended in (the game sends it since build d047bfb): Core at its start, gold in hand,
+  // the enemies that reached the Core by kind (how many, life taken) and the towers on the field as "Kind:level".
+  let last;
+  if (j.last !== undefined) {
+    const l = j.last;
+    if (!l || typeof l !== "object" || Array.isArray(l)) throw new RunError("field", "Field last must be an object.");
+    const phase = text(l.phase, 12, "last.phase");
+    if (phase !== undefined && !PHASES.has(phase)) throw new RunError("field", "Unknown phase.");
+    const leaked = {};
+    if (l.leaked !== undefined) {
+      if (!l.leaked || typeof l.leaked !== "object" || Array.isArray(l.leaked)) throw new RunError("field", "Field last.leaked must be an object.");
+      for (const [k, v] of Object.entries(l.leaked).slice(0, 20))
+        leaked[text(k, 24, "last.leaked.key", true)] = { n: int(v?.n, 0, 1000, "last.leaked.n"), dmg: int(v.dmg, 0, 999, "last.leaked.dmg") };
+    }
+    if (l.towers !== undefined && !Array.isArray(l.towers)) throw new RunError("field", "Field last.towers must be a list.");
+    const lastTowers = (l.towers ?? []).slice(0, 80).map((t, i) => {
+      const v = text(t, 24, `last.towers[${i}]`, true);
+      if (!TOWER_LEVEL.test(v)) throw new RunError("field", "Field last.towers must hold Kind:level.");
+      return v;
+    });
+    last = {
+      s: int(l.s, 1, 3, "last.s"), w: int(l.w, 1, 8, "last.w"), ...(phase ? { phase } : {}),
+      coreStart: int(l.coreStart, 0, 999, "last.coreStart"), gold: int(l.gold, 0, 1000000, "last.gold"), leaked, towers: lastTowers,
+    };
+  }
+
   // War Bulletin runs (weekly challenge): the week, the level, the active malus and the favour.
   let bulletin;
   if (j.mode === "bollettino") {
@@ -112,6 +140,7 @@ export function parseRun(raw) {
     bonus,
     towers,
     waves,
+    ...(last ? { last } : {}),
     ...(bulletin ? { mode: "bollettino", bulletin } : {}),
     at,
   };
