@@ -15,6 +15,7 @@ const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 const MAX_LEVEL = 9999;
 const PHASES = new Set(["Break", "Wave", "Victory", "Defeat"]);
 const STEP = /^[a-z0-9]{1,20}$/;
+const LEFT = new Set(["chiuso", "menu", "nuova"]);
 const TOWER_LEVEL = /^[A-Za-z]{1,20}:[1-9]$/;   // the game has no top level: each win unlocks the next
 
 export class RunError extends Error {
@@ -106,6 +107,12 @@ export function parseRun(raw) {
   // The free demo marks its reports; the tutorial sends one at its end (finished or left) with the step it stopped at.
   const edition = j.edition === undefined ? undefined : text(j.edition, 10, "edition");
   if (edition !== undefined && edition !== "demo") throw new RunError("field", "Unknown edition.");
+  // How an abandoned run was left (game closed, back to the menu, a new run), whether it was saved to be continued,
+  // and how many times a run was continued from its save.
+  const left = j.left === undefined ? undefined : text(j.left, 10, "left");
+  if (left !== undefined && !LEFT.has(left)) throw new RunError("field", "Unknown way of leaving.");
+  if (j.saved !== undefined && typeof j.saved !== "boolean") throw new RunError("field", "Field saved must be true or false.");
+  const resumed = j.resumed === undefined ? 0 : int(j.resumed, 0, 1000, "resumed");
   let tutorialStep;
   if (j.mode === "addestramento") {
     tutorialStep = text(j.step, 40, "step", true);
@@ -151,6 +158,8 @@ export function parseRun(raw) {
     towers,
     waves,
     ...(edition ? { edition } : {}),
+    ...(left && result === "abbandono" ? { left, ...(j.saved === true ? { saved: true } : {}) } : {}),
+    ...(resumed > 0 ? { resumed } : {}),
     ...(last ? { last } : {}),
     ...(tutorialStep ? { mode: "addestramento", step: tutorialStep } : {}),
     ...(bulletin ? { mode: "bollettino", bulletin } : {}),
@@ -166,6 +175,8 @@ export function runMeta(r) {
     ...(r.bulletin ? { bulletin: `${r.bulletin.week} +${r.bulletin.level}` } : {}),
     ...(r.edition ? { edition: r.edition } : {}),
     ...(r.step ? { tutorial: r.step } : {}),
+    ...(r.left ? { left: r.left + (r.saved ? " (salvata)" : "") } : {}),
+    ...(r.resumed ? { resumed: r.resumed } : {}),
   };
 }
 

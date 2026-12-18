@@ -90,3 +90,16 @@ test("keeps the demo edition and the tutorial step", () => {
   assert.throws(() => parseRun(JSON.stringify({ ...good, mode: "addestramento" })), RunError);
   assert.throws(() => parseRun(JSON.stringify({ ...good, mode: "addestramento", step: "<b>" })), RunError);
 });
+
+test("keeps how an abandoned run was left and how often a run was continued", () => {
+  const r = parseRun(JSON.stringify({ ...good, result: "abbandono", left: "chiuso", saved: true, resumed: 2 }));
+  assert.equal(r.left, "chiuso");
+  assert.equal(r.saved, true);
+  assert.equal(r.resumed, 2);
+  assert.equal(runMeta(r).left, "chiuso (salvata)");
+  const won = parseRun(JSON.stringify({ ...good, result: "vittoria", left: "menu" }));
+  assert.equal(won.left, undefined);
+  assert.equal(won.resumed, undefined);
+  assert.throws(() => parseRun(JSON.stringify({ ...good, result: "abbandono", left: "boh" })), RunError);
+  assert.throws(() => parseRun(JSON.stringify({ ...good, result: "abbandono", saved: "si" })), RunError);
+});
