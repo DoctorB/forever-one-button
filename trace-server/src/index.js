@@ -3,6 +3,7 @@
 //   POST /api/share   the pasted line (text/plain) -> stored in KV, summary back
 //   POST /api/regia/report   an error report sent by Regia (JSON) -> stored in KV
 //   POST /api/babbodefense/run   an anonymous BabboDefense run report (JSON) -> stored in KV
+//   POST /api/babbodefense/board {week, install} -> the week's War Bulletin leaderboard (made-up names)
 //   GET  /admin       the owner's list page (token in the #fragment, kept in localStorage)
 //   GET  /admin/list  ?prefix=&cursor=   (Authorization: Bearer ADMIN_TOKEN)
 //   GET  /admin/get   ?key=              (same)
@@ -13,7 +14,9 @@ import { page } from "./page.js";
 import { adminPage } from "./admin-page.js";
 import { FAVICON } from "./favicon.js";
 import { parseReport, reportMeta, reportKey, ReportError, MAX_REPORT_BYTES } from "./regia.js";
-import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES } from "./babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES, updateBoard, boardView, boardKey, WEEK } from "./babbodefense.js";
+
+const BOARD_KEEP_SECONDS = 60 * 24 * 3600;   // a week's leaderboard is kept two months
 
 // Logs are deleted by KV itself after this long (privacy notice: 180 days).
 const KEEP_SECONDS = 180 * 24 * 3600;   // not exported: a Worker module may export only its handler
@@ -133,11 +136,37 @@ async function babboRun(request, env) {
     const run = parseRun(raw);
     const id = crypto.randomUUID();
     await env.SHARES.put(runKey(new Date(), id), JSON.stringify(run), { expirationTtl: KEEP_SECONDS, metadata: runMeta(run) });
+    if (run.bulletin) {
+      // The weekly leaderboard: the run goes in when it beats this install's best of the week.
+      const key = boardKey(run.bulletin.week);
+      const board = await env.SHARES.get(key, "json");
+      const updated = updateBoard(board, run);
+      if (updated) await env.SHARES.put(key, JSON.stringify(updated), { expirationTtl: BOARD_KEEP_SECONDS });
+      const view = boardView(updated ?? board, run.install);
+      return json({ ok: true, id, ...(view.me ? { rank: view.me.rank, players: view.players } : {}) });
+    }
     return json({ ok: true, id });
   } catch (error) {
     if (error instanceof RunError) return json({ ok: false, code: error.code, message: error.message }, 400);
     if (error instanceof ShareError) return json({ ok: false, code: error.code }, 413);
     console.error("babbodefense run failed", error);
+    return json({ ok: false, code: "server" }, 500);
+  }
+}
+
+// The War Bulletin leaderboard of a week, asked by the game (POST so the install id stays out of URLs and logs).
+async function babboBoard(request, env) {
+  try {
+    const raw = await readLimited(request, 1024);
+    const j = JSON.parse(raw);
+    const week = typeof j?.week === "string" ? j.week : "";
+    if (!WEEK.test(week)) return json({ ok: false, code: "field" }, 400);
+    const install = typeof j.install === "string" && j.install.length <= 36 ? j.install : "";
+    return json(boardView(await env.SHARES.get(boardKey(week), "json"), install));
+  } catch (error) {
+    if (error instanceof SyntaxError) return json({ ok: false, code: "json" }, 400);
+    if (error instanceof ShareError) return json({ ok: false, code: error.code }, 413);
+    console.error("babbodefense board failed", error);
     return json({ ok: false, code: "server" }, 500);
   }
 }
@@ -180,6 +209,10 @@ export default {
     if (url.pathname === "/api/babbodefense/run") {
       if (request.method !== "POST") return json({ ok: false, code: "method" }, 405);
       return babboRun(request, env);
+    }
+    if (url.pathname === "/api/babbodefense/board") {
+      if (request.method !== "POST") return json({ ok: false, code: "method" }, 405);
+      return babboBoard(request, env);
     }
     if (url.pathname === "/favicon.svg" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(FAVICON, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", ...SECURITY_HEADERS } });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRun, runMeta, runKey, RunError } from "../src/babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, updateBoard, boardView, playerName } from "../src/babbodefense.js";
 
 const good = {
   v: 1, install: "0f8fad5b-d9cb-469f-a165-70867728950e", build: "a3228f3", version: "1.0.0-BETA", os: "Mac OS X 26.2",
@@ -102,4 +102,21 @@ test("keeps how an abandoned run was left and how often a run was continued", ()
   assert.equal(won.resumed, undefined);
   assert.throws(() => parseRun(JSON.stringify({ ...good, result: "abbandono", left: "boh" })), RunError);
   assert.throws(() => parseRun(JSON.stringify({ ...good, result: "abbandono", saved: "si" })), RunError);
+});
+
+test("weekly leaderboard: best run per install, levels beaten first, made-up names only", () => {
+  const run = (install, level, result, score) => ({ install, result, score, hero: "Ranger", bulletin: { week: "2026-W51", level } });
+  let board = updateBoard(null, run("aaaaaaaa-1", 3, "vittoria", 9000));
+  board = updateBoard(board, run("bbbbbbbb-2", 4, "sconfitta", 12000));   // lost at +4 = beaten +3, more points
+  board = updateBoard(board, run("cccccccc-3", 4, "vittoria", 5000));
+  assert.equal(updateBoard(board, run("aaaaaaaa-1", 2, "vittoria", 99999)), null);   // worse than its best: no change
+  assert.equal(updateBoard(board, run("dddddddd-4", 5, "abbandono", 1)), null);
+  const view = boardView(board, "aaaaaaaa-1");
+  assert.deepEqual(view.top.map((e) => e.rank + ":" + e.level + ":" + e.score), ["1:4:5000", "2:4:12000", "3:3:9000"]);
+  assert.equal(view.me.rank, 3);
+  assert.equal(view.players, 3);
+  assert.ok(!JSON.stringify(view).includes("aaaaaaaa"));
+  assert.equal(view.top[0].name, playerName("cccccccc-3"));
+  assert.match(playerName("x"), /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/);
+  assert.equal(boardView(null, "").top.length, 0);
 });

@@ -11,7 +11,7 @@ const GENERALS = new Set(["masturzio", "minkia", "anziano"]);
 const AFFIXES = new Set(["rinforzati", "di_corsa", "inflazione", "nebbia", "solidali", "pozza_di_linfa", "rigenerazione",
   "scudati", "boss_gonfiato", "fantasmi", "terremoto", "stormo"]);
 const FAVORS = new Set(["saldi_masturzio", "cassa_minkia", "rimborso_pieno", "nucleo_blindato", "munizioni_extra", "doppia_chiamata"]);
-const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+export const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 const MAX_LEVEL = 9999;
 const PHASES = new Set(["Break", "Wave", "Victory", "Defeat"]);
 const STEP = /^[a-z0-9]{1,20}$/;
@@ -183,4 +183,48 @@ export function runMeta(r) {
 export function runKey(now, id) {
   const iso = now.toISOString();
   return `bd/${iso.slice(0, 10)}/${iso.slice(11, 19).replaceAll(":", "")}-${id}.json`;
+}
+
+// ------------------------------------------------------------------ War Bulletin weekly leaderboard
+// Built from the War Bulletin run reports the game already sends (so only from players who left statistics on).
+// One entry per install, its best run of the week: the highest level beaten, then the score. Players appear under a
+// made-up name derived from the install id (rank, word, number); the install id itself is never sent back.
+
+const RANKS = ["Recluta", "Caporale", "Sergente", "Tenente", "Capitano", "Maggiore", "Colonnello", "Generale"];
+const WORDS = ["Babbo", "Spora", "Radice", "Duna", "Moscone", "Verme", "Ragno", "Nucleo", "Pomata", "Sudore", "Libellula", "Ammantide"];
+export const BOARD_SIZE = 10;
+const BOARD_KEEP = 300;   // entries kept per week (the shown top plus room for everyone's own rank)
+
+export function boardKey(week) { return `bd-lb/${week}`; }
+
+/** A stable made-up name for an install: "Sergente Spora 47". */
+export function playerName(install) {
+  let h = 2166136261;
+  for (const c of install) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return `${RANKS[h % RANKS.length]} ${WORDS[(h >>> 8) % WORDS.length]} ${10 + ((h >>> 16) % 90)}`;
+}
+
+/** Levels beaten: a won run counts its level, a lost one the level before. */
+function beaten(e) { return e.won ? e.level : e.level - 1; }
+function better(a, b) { return beaten(a) !== beaten(b) ? beaten(a) > beaten(b) : a.score > b.score; }
+
+/** The week's board with this run in it (a parsed War Bulletin run); returns null when the run changes nothing. */
+export function updateBoard(board, run) {
+  if (!run.bulletin || run.result === "abbandono") return null;
+  const entry = { install: run.install, level: run.bulletin.level, won: run.result === "vittoria", score: run.score, hero: run.hero ?? "" };
+  const list = Array.isArray(board) ? board.slice() : [];
+  const i = list.findIndex((e) => e.install === entry.install);
+  if (i >= 0 && !better(entry, list[i])) return null;
+  if (i >= 0) list.splice(i, 1);
+  list.push(entry);
+  list.sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
+  return list.slice(0, BOARD_KEEP);
+}
+
+/** What the game shows: the top of the week and, when the asking install is on the board, its own place. */
+export function boardView(board, install) {
+  const list = Array.isArray(board) ? board : [];
+  const show = (e, i) => ({ rank: i + 1, name: playerName(e.install), level: e.level, won: e.won, score: e.score, hero: e.hero, ...(e.install === install ? { me: true } : {}) });
+  const i = install ? list.findIndex((e) => e.install === install) : -1;
+  return { ok: true, players: list.length, top: list.slice(0, BOARD_SIZE).map(show), ...(i >= 0 ? { me: show(list[i], i) } : {}) };
 }
