@@ -3,7 +3,7 @@
 //   POST /api/share   the pasted line (text/plain) -> stored in KV, summary back
 //   POST /api/regia/report   an error report sent by Regia (JSON) -> stored in KV
 //   POST /api/babbodefense/run   an anonymous BabboDefense run report (JSON) -> stored in KV
-//   POST /api/babbodefense/board {week, install} -> the week's War Bulletin leaderboard (made-up names)
+//   POST /api/babbodefense/board {week, install, name?} -> the week's War Bulletin leaderboard (chosen or made-up names)
 //   GET  /admin       the owner's list page (token in the #fragment, kept in localStorage)
 //   GET  /admin/list  ?prefix=&cursor=   (Authorization: Bearer ADMIN_TOKEN)
 //   GET  /admin/get   ?key=              (same)
@@ -14,7 +14,7 @@ import { page } from "./page.js";
 import { adminPage } from "./admin-page.js";
 import { FAVICON } from "./favicon.js";
 import { parseReport, reportMeta, reportKey, ReportError, MAX_REPORT_BYTES } from "./regia.js";
-import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES, updateBoard, boardView, boardKey, WEEK } from "./babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES, updateBoard, boardView, boardKey, WEEK, cleanName, renameOnBoard } from "./babbodefense.js";
 
 const BOARD_KEEP_SECONDS = 60 * 24 * 3600;   // a week's leaderboard is kept two months
 
@@ -162,7 +162,19 @@ async function babboBoard(request, env) {
     const week = typeof j?.week === "string" ? j.week : "";
     if (!WEEK.test(week)) return json({ ok: false, code: "field" }, 400);
     const install = typeof j.install === "string" && j.install.length <= 36 ? j.install : "";
-    return json(boardView(await env.SHARES.get(boardKey(week), "json"), install));
+    let board = await env.SHARES.get(boardKey(week), "json");
+    if (j.name !== undefined) {
+      // A new name chosen in the game: refused when not acceptable, written on the player's entry if there is one.
+      const name = cleanName(j.name);
+      if (!name || !install) return json({ ok: false, code: "name" }, 400);
+      if (env.LIMITER) {
+        const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+        if (!success) return json({ ok: false, code: "rate" }, 429);
+      }
+      const renamed = renameOnBoard(board, install, name);
+      if (renamed) { await env.SHARES.put(boardKey(week), JSON.stringify(renamed), { expirationTtl: BOARD_KEEP_SECONDS }); board = renamed; }
+    }
+    return json(boardView(board, install));
   } catch (error) {
     if (error instanceof SyntaxError) return json({ ok: false, code: "json" }, 400);
     if (error instanceof ShareError) return json({ ok: false, code: error.code }, 413);

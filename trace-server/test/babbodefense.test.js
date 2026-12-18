@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRun, runMeta, runKey, RunError, updateBoard, boardView, playerName } from "../src/babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, updateBoard, boardView, playerName, cleanName, renameOnBoard } from "../src/babbodefense.js";
 
 const good = {
   v: 1, install: "0f8fad5b-d9cb-469f-a165-70867728950e", build: "a3228f3", version: "1.0.0-BETA", os: "Mac OS X 26.2",
@@ -119,4 +119,21 @@ test("weekly leaderboard: best run per install, levels beaten first, made-up nam
   assert.equal(view.top[0].name, playerName("cccccccc-3"));
   assert.match(playerName("x"), /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/);
   assert.equal(boardView(null, "").top.length, 0);
+});
+
+test("chosen leaderboard names: tidy, short, no insults", () => {
+  assert.equal(cleanName("  Luca   il  Grande "), "Luca il Grande");
+  assert.equal(cleanName("Zè_Babbo.99"), "Zè_Babbo.99");
+  for (const fine of ["Claudio", "Magnifica", "Cristoforo", "Penelope", "Figaro", "Sussex 7"]) assert.equal(cleanName(fine), fine, fine);
+  for (const bad of ["ab", "a".repeat(17), "<script>", "C4zz0ne", "s t r o n z o", "FUUUCK", "Minchione", 42, "-abc"]) assert.equal(cleanName(bad), null, String(bad));
+  const run = { install: "i-1", result: "vittoria", score: 10, bulletin: { week: "2026-W51", level: 1 }, name: "Pippo" };
+  let board = updateBoard(null, run);
+  assert.equal(boardView(board, "i-1").me.name, "Pippo");
+  board = updateBoard(board, { ...run, score: 5, name: "Pluto" });   // worse run, new name: the name changes
+  assert.equal(boardView(board, "").top[0].name, "Pluto");
+  assert.equal(boardView(board, "").top[0].score, 10);
+  assert.equal(boardView(renameOnBoard(board, "i-1", "Paperino"), "").top[0].name, "Paperino");
+  assert.equal(renameOnBoard(board, "nobody", "X"), null);
+  assert.equal(boardView(board, "i-1").defaultName, playerName("i-1"));
+  assert.equal(parseRun(JSON.stringify({ ...good, mode: "bollettino", week: "2026-W51", bulletin: 1, name: "Cazzone" })).name, undefined);
 });
