@@ -14,7 +14,7 @@ import { page } from "./page.js";
 import { adminPage } from "./admin-page.js";
 import { FAVICON } from "./favicon.js";
 import { parseReport, reportMeta, reportKey, ReportError, MAX_REPORT_BYTES } from "./regia.js";
-import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES, updateBoard, boardView, boardKey, WEEK, cleanName, renameOnBoard } from "./babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, MAX_RUN_BYTES, nextEntry, renamedEntry, boardView, boardPrefix, boardEntryKey, validInstall, WEEK, cleanName } from "./babbodefense.js";
 
 const BOARD_KEEP_SECONDS = 60 * 24 * 3600;   // a week's leaderboard is kept two months
 
@@ -137,12 +137,12 @@ async function babboRun(request, env) {
     const id = crypto.randomUUID();
     await env.SHARES.put(runKey(new Date(), id), JSON.stringify(run), { expirationTtl: KEEP_SECONDS, metadata: runMeta(run) });
     if (run.bulletin) {
-      // The weekly leaderboard: the run goes in when it beats this install's best of the week.
-      const key = boardKey(run.bulletin.week);
-      const board = await env.SHARES.get(key, "json");
-      const updated = updateBoard(board, run);
-      if (updated) await env.SHARES.put(key, JSON.stringify(updated), { expirationTtl: BOARD_KEEP_SECONDS });
-      const view = boardView(updated ?? board, run.install);
+      // The weekly leaderboard: this install's entry changes when the run beats its best (or brings a new name).
+      const key = boardEntryKey(run.bulletin.week, run.install);
+      const current = (await env.SHARES.getWithMetadata(key)).metadata;
+      const entry = nextEntry(current, run);
+      if (entry) await env.SHARES.put(key, "", { expirationTtl: BOARD_KEEP_SECONDS, metadata: entry });
+      const view = boardView(await readBoard(env, run.bulletin.week, run.install, entry), run.install);
       return json({ ok: true, id, ...(view.me ? { rank: view.me.rank, players: view.players } : {}) });
     }
     return json({ ok: true, id });
@@ -154,27 +154,45 @@ async function babboRun(request, env) {
   }
 }
 
+// The week's entries, with this install's newest entry in place of a listing that may still be a minute old.
+async function readBoard(env, week, install, fresh) {
+  const entries = [];
+  let cursor;
+  do {
+    const listed = await env.SHARES.list({ prefix: boardPrefix(week), cursor, limit: 1000 });
+    for (const k of listed.keys) if (k.metadata) entries.push({ install: k.name.slice(boardPrefix(week).length), ...k.metadata });
+    cursor = listed.list_complete ? undefined : listed.cursor;
+  } while (cursor && entries.length < 5000);
+  if (fresh) {
+    const i = entries.findIndex((e) => e.install === install);
+    if (i >= 0) entries[i] = { install, ...fresh }; else entries.push({ install, ...fresh });
+  }
+  return entries;
+}
+
 // The War Bulletin leaderboard of a week, asked by the game (POST so the install id stays out of URLs and logs).
+// With a name it also renames the player's entry ("" goes back to the made-up name).
 async function babboBoard(request, env) {
   try {
     const raw = await readLimited(request, 1024);
     const j = JSON.parse(raw);
     const week = typeof j?.week === "string" ? j.week : "";
     if (!WEEK.test(week)) return json({ ok: false, code: "field" }, 400);
-    const install = typeof j.install === "string" && j.install.length <= 36 ? j.install : "";
-    let board = await env.SHARES.get(boardKey(week), "json");
+    const install = validInstall(j.install) ? j.install : "";
+    let fresh;
     if (j.name !== undefined) {
-      // A new name chosen in the game: refused when not acceptable, written on the player's entry if there is one.
-      const name = cleanName(j.name);
-      if (!name || !install) return json({ ok: false, code: "name" }, 400);
+      const name = j.name === "" ? "" : cleanName(j.name);
+      if (name === null || !install) return json({ ok: false, code: "name" }, 400);
       if (env.LIMITER) {
-        const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+        // Own bucket: renaming never uses up the run reports' allowance.
+        const { success } = await env.LIMITER.limit({ key: "name:" + (request.headers.get("CF-Connecting-IP") ?? "unknown") });
         if (!success) return json({ ok: false, code: "rate" }, 429);
       }
-      const renamed = renameOnBoard(board, install, name);
-      if (renamed) { await env.SHARES.put(boardKey(week), JSON.stringify(renamed), { expirationTtl: BOARD_KEEP_SECONDS }); board = renamed; }
+      const key = boardEntryKey(week, install);
+      fresh = renamedEntry((await env.SHARES.getWithMetadata(key)).metadata, name);
+      if (fresh) await env.SHARES.put(key, "", { expirationTtl: BOARD_KEEP_SECONDS, metadata: fresh });
     }
-    return json(boardView(board, install));
+    return json(boardView(await readBoard(env, week, install, fresh), install));
   } catch (error) {
     if (error instanceof SyntaxError) return json({ ok: false, code: "json" }, 400);
     if (error instanceof ShareError) return json({ ok: false, code: error.code }, 413);

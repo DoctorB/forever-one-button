@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRun, runMeta, runKey, RunError, updateBoard, boardView, playerName, cleanName, renameOnBoard } from "../src/babbodefense.js";
+import { parseRun, runMeta, runKey, RunError, nextEntry, renamedEntry, boardView, playerName, cleanName } from "../src/babbodefense.js";
 
 const good = {
   v: 1, install: "0f8fad5b-d9cb-469f-a165-70867728950e", build: "a3228f3", version: "1.0.0-BETA", os: "Mac OS X 26.2",
@@ -104,36 +104,46 @@ test("keeps how an abandoned run was left and how often a run was continued", ()
   assert.throws(() => parseRun(JSON.stringify({ ...good, result: "abbandono", saved: "si" })), RunError);
 });
 
-test("weekly leaderboard: best run per install, levels beaten first, made-up names only", () => {
-  const run = (install, level, result, score) => ({ install, result, score, hero: "Ranger", bulletin: { week: "2026-W51", level } });
-  let board = updateBoard(null, run("aaaaaaaa-1", 3, "vittoria", 9000));
-  board = updateBoard(board, run("bbbbbbbb-2", 4, "sconfitta", 12000));   // lost at +4 = beaten +3, more points
-  board = updateBoard(board, run("cccccccc-3", 4, "vittoria", 5000));
-  assert.equal(updateBoard(board, run("aaaaaaaa-1", 2, "vittoria", 99999)), null);   // worse than its best: no change
-  assert.equal(updateBoard(board, run("dddddddd-4", 5, "abbandono", 1)), null);
-  const view = boardView(board, "aaaaaaaa-1");
+const U = (n) => `${String(n).repeat(8)}-1111-2222-3333-444444444444`;
+const brun = (install, level, result, score, name) => ({ install, result, score, hero: "Ranger", bulletin: { week: "2026-W51", level }, ...(name ? { name } : {}) });
+
+test("weekly leaderboard: best run per install, levels beaten first, install id never shown", () => {
+  const board = {};
+  for (const r of [brun(U(1), 3, "vittoria", 9000), brun(U(2), 4, "sconfitta", 12000), brun(U(3), 4, "vittoria", 5000)]) board[r.install] = nextEntry(board[r.install], r);
+  assert.equal(nextEntry(board[U(1)], brun(U(1), 2, "vittoria", 99999)), null);
+  assert.equal(nextEntry(undefined, brun(U(4), 5, "abbandono", 1)), null);
+  const entries = Object.entries(board).map(([install, e]) => ({ install, ...e }));
+  const view = boardView(entries, U(1));
   assert.deepEqual(view.top.map((e) => e.rank + ":" + e.level + ":" + e.score), ["1:4:5000", "2:4:12000", "3:3:9000"]);
   assert.equal(view.me.rank, 3);
   assert.equal(view.players, 3);
-  assert.ok(!JSON.stringify(view).includes("aaaaaaaa"));
-  assert.equal(view.top[0].name, playerName("cccccccc-3"));
+  assert.ok(!JSON.stringify(view).includes(U(1)));
+  assert.equal(view.top[0].name, playerName(U(3)));
   assert.match(playerName("x"), /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/);
   assert.equal(boardView(null, "").top.length, 0);
 });
 
-test("chosen leaderboard names: tidy, short, no insults", () => {
+test("chosen leaderboard names: tidy, short, no insults, no false alarms", () => {
   assert.equal(cleanName("  Luca   il  Grande "), "Luca il Grande");
   assert.equal(cleanName("Zè_Babbo.99"), "Zè_Babbo.99");
-  for (const fine of ["Claudio", "Magnifica", "Cristoforo", "Penelope", "Figaro", "Sussex 7"]) assert.equal(cleanName(fine), fine, fine);
-  for (const bad of ["ab", "a".repeat(17), "<script>", "C4zz0ne", "s t r o n z o", "FUUUCK", "Minchione", 42, "-abc"]) assert.equal(cleanName(bad), null, String(bad));
-  const run = { install: "i-1", result: "vittoria", score: 10, bulletin: { week: "2026-W51", level: 1 }, name: "Pippo" };
-  let board = updateBoard(null, run);
-  assert.equal(boardView(board, "i-1").me.name, "Pippo");
-  board = updateBoard(board, { ...run, score: 5, name: "Pluto" });   // worse run, new name: the name changes
-  assert.equal(boardView(board, "").top[0].name, "Pluto");
-  assert.equal(boardView(board, "").top[0].score, 10);
-  assert.equal(boardView(renameOnBoard(board, "i-1", "Paperino"), "").top[0].name, "Paperino");
-  assert.equal(renameOnBoard(board, "nobody", "X"), null);
-  assert.equal(boardView(board, "i-1").defaultName, playerName("i-1"));
+  for (const fine of ["Claudio", "Magnifica", "Cristoforo", "Penelope", "Figaro", "Sussex 7", "Knight", "Nightmare", "Nigel", "Lucaz", "Picazo",
+    "Luca Zanetti", "Foti", "Ignazio", "Donazione", "Badminton", "Troiano"]) assert.equal(cleanName(fine), fine, fine);
+  for (const bad of ["ab", "a".repeat(17), "<script>", "C4zz0ne", "s t r o n z o", "FUUUCK", "Minchione", 42, "-abc", "abc-", "Сazzo", "Troia", "porco dio", "Nazi"])
+    assert.equal(cleanName(bad), null, String(bad));
+});
+
+test("names on the board: kept, changed by a later run or a rename, reset to the made-up one", () => {
+  let e = nextEntry(undefined, brun(U(5), 1, "vittoria", 10, "Pippo"));
+  assert.equal(e.name, "Pippo");
+  e = nextEntry(e, brun(U(5), 1, "vittoria", 5, "Pluto"));   // worse run, new name
+  assert.equal(e.name, "Pluto");
+  assert.equal(e.score, 10);
+  e = nextEntry(e, brun(U(5), 2, "vittoria", 20));            // better run without a name keeps the chosen one
+  assert.equal(e.name, "Pluto");
+  assert.equal(renamedEntry(e, "Paperino").name, "Paperino");
+  assert.equal(renamedEntry(e, "").name, undefined);
+  assert.equal(renamedEntry(undefined, "X"), null);
+  assert.equal(boardView([{ install: U(5), ...renamedEntry(e, "") }], U(5)).me.name, playerName(U(5)));
+  assert.equal(nextEntry(undefined, { ...brun(U(6), 1, "vittoria", 1), hero: "<b>x</b>" }).hero, "");
   assert.equal(parseRun(JSON.stringify({ ...good, mode: "bollettino", week: "2026-W51", bulletin: 1, name: "Cazzone" })).name, undefined);
 });

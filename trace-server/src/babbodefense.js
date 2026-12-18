@@ -190,33 +190,18 @@ export function runKey(now, id) {
 
 // ------------------------------------------------------------------ War Bulletin weekly leaderboard
 // Built from the War Bulletin run reports the game already sends (so only from players who left statistics on).
-// One entry per install, its best run of the week: the highest level beaten, then the score. Players appear under a
-// made-up name derived from the install id (rank, word, number); the install id itself is never sent back.
+// One KV key per install and week (bd-lb/<week>/<install>), its best run in the key's metadata: two runs ending at
+// the same time never overwrite each other, and the board is read with one list. Players appear under the name they
+// chose or a made-up one derived from the install id; the install id itself is never sent back.
 
 const RANKS = ["Recluta", "Caporale", "Sergente", "Tenente", "Capitano", "Maggiore", "Colonnello", "Generale"];
 const WORDS = ["Babbo", "Spora", "Radice", "Duna", "Moscone", "Verme", "Ragno", "Nucleo", "Pomata", "Sudore", "Libellula", "Ammantide"];
 export const BOARD_SIZE = 10;
-const BOARD_KEEP = 300;   // entries kept per week (the shown top plus room for everyone's own rank)
+const HERO = /^[A-Za-z]{1,20}$/;
 
-export function boardKey(week) { return `bd-lb/${week}`; }
-
-// Names the players choose: 3-16 letters, digits, spaces and . _ ' -, and none of the words below (also written with
-// digits for letters, spaced or doubled). The list is short on purpose: insults, slurs and the game's own swear word.
-const NAME_CHARS = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{1,14}[\p{L}\p{N}.]$/u;
-const BLOCKED = ["cazz", "minchi", "fottu", "fotti", "vaffa", "stronz", "troia", "puttan", "zoccol", "merd", "coglion", "frocio", "froci",
-  "ricchion", "negro", "negri", "nigg", "fuck", "shit", "bitch", "cunt", "whore", "slut", "faggot", "rapist", "stupr", "nazi", "hitler",
-  "porcodio", "diocane", "dioporco", "diobestia", "porcamadonna", "madonnaputtana", "inculat", "rottinculo", "porn", "admin", "lucabottani"];
-const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", "@": "a", $: "s" };
-
-/** The chosen name made tidy, or null when it is not acceptable. */
-export function cleanName(raw) {
-  if (typeof raw !== "string") return null;
-  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
-  if (!NAME_CHARS.test(name)) return null;
-  const flat = name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[0134578@$]/g, (c) => LEET[c]).replace(/[^a-z]/g, "").replace(/(.)\1+/g, "$1");
-  if (BLOCKED.some((w) => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
-  return name;
-}
+export function boardPrefix(week) { return `bd-lb/${week}/`; }
+export function boardEntryKey(week, install) { return `bd-lb/${week}/${install}`; }
+export function validInstall(install) { return typeof install === "string" && UUID.test(install); }
 
 /** A stable made-up name for an install: "Sergente Spora 47". */
 export function playerName(install) {
@@ -225,43 +210,62 @@ export function playerName(install) {
   return `${RANKS[h % RANKS.length]} ${WORDS[(h >>> 8) % WORDS.length]} ${10 + ((h >>> 16) % 90)}`;
 }
 
+// Names the players choose: 3-16 Latin letters, digits, spaces and . _ ' - (Latin only, so look-alike letters from
+// other alphabets cannot hide a word). Insults are checked on the joined name for long stems, and word by word for
+// short ones, so that "Knight", "Ignazio", "Foti" or "Luca Zanetti" stay acceptable.
+const NAME_CHARS = /^[\p{Script=Latin}\p{N}][\p{Script=Latin}\p{N} ._'-]{1,14}[\p{Script=Latin}\p{N}.]$/u;
+const JOINED = ["porcodio", "diocane", "dioporco", "diobestia", "porcamadona", "madonaputana", "rotinculo", "inculat", "vafancul",
+  "stronz", "putan", "zocol", "coglion", "ricchion", "ricion", "frocio", "fuck", "shit", "bitch", "whore", "faget", "faggot", "niger", "niga",
+  "hitler", "porn", "lucabotani"];
+const WORD_START = ["caz", "minchi", "merd", "fotut", "fotit", "cunt", "slut", "stupr", "nazist"];
+const WORD_EXACT = ["troia", "troie", "negro", "negri", "nazi", "admin", "culo", "figa", "fica"];
+const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", "@": "a", $: "s" };
+const flatten = (t) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[0134578@$]/g, (c) => LEET[c]).replace(/[^a-z]/g, "").replace(/(.)\1+/g, "$1");
+
+/** The chosen name made tidy, or null when it is not acceptable. */
+export function cleanName(raw) {
+  if (typeof raw !== "string") return null;
+  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (!NAME_CHARS.test(name)) return null;
+  const joined = flatten(name);
+  if (JOINED.some((w) => joined.includes(w))) return null;
+  for (const word of name.split(/[ ._'-]+/).map(flatten).filter(Boolean))
+    if (WORD_START.some((w) => word.startsWith(w)) || WORD_EXACT.includes(word)) return null;
+  return name;
+}
+
 /** Levels beaten: a won run counts its level, a lost one the level before. */
 function beaten(e) { return e.won ? e.level : e.level - 1; }
 function better(a, b) { return beaten(a) !== beaten(b) ? beaten(a) > beaten(b) : a.score > b.score; }
 
-/** The week's board with this run in it (a parsed War Bulletin run); returns null when the run changes nothing. */
-export function updateBoard(board, run) {
+/**
+ * This install's entry after a War Bulletin run (parsed), given its current one: null when nothing changes.
+ * A run that is not better keeps the old result but takes the run's name, when it brings a different one.
+ */
+export function nextEntry(current, run) {
   if (!run.bulletin || run.result === "abbandono") return null;
-  const entry = { install: run.install, level: run.bulletin.level, won: run.result === "vittoria", score: run.score, hero: run.hero ?? "", ...(run.name ? { name: run.name } : {}) };
-  const list = Array.isArray(board) ? board.slice() : [];
-  const i = list.findIndex((e) => e.install === entry.install);
-  if (i >= 0 && !better(entry, list[i])) {
-    if (!entry.name || entry.name === list[i].name) return null;
-    list[i] = { ...list[i], name: entry.name };   // same best, new name
-    return list;
-  }
-  if (i >= 0) list.splice(i, 1);
-  list.push(entry);
-  list.sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
-  return list.slice(0, BOARD_KEEP);
+  const entry = { level: run.bulletin.level, won: run.result === "vittoria", score: run.score, hero: HERO.test(run.hero ?? "") ? run.hero : "", ...(run.name ? { name: run.name } : {}) };
+  if (!current) return entry;
+  if (better(entry, current)) return { ...entry, ...(!run.name && current.name ? { name: current.name } : {}) };
+  if (run.name && run.name !== current.name) return { ...current, name: run.name };
+  return null;
 }
 
-/** What the game shows: the top of the week and, when the asking install is on the board, its own place. */
-export function boardView(board, install) {
-  const list = Array.isArray(board) ? board : [];
-  const show = (e, i) => ({ rank: i + 1, name: e.name ?? playerName(e.install), level: e.level, won: e.won, score: e.score, hero: e.hero, ...(e.install === install ? { me: true } : {}) });
+/** A new name on an entry ("" goes back to the made-up one). */
+export function renamedEntry(current, name) {
+  if (!current) return null;
+  const { name: _old, ...rest } = current;
+  return name ? { ...rest, name } : rest;
+}
+
+/** What the game shows, from the week's entries ({install, ...entry}): the top and the asking install's own place. */
+export function boardView(entries, install) {
+  const list = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e.level === "number").slice();
+  list.sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
+  const show = (e, i) => ({ rank: i + 1, name: e.name ?? playerName(e.install), level: e.level, won: !!e.won, score: e.score, ...(e.install === install ? { me: true } : {}) });
   const i = install ? list.findIndex((e) => e.install === install) : -1;
   return {
     ok: true, players: list.length, top: list.slice(0, BOARD_SIZE).map(show), ...(i >= 0 ? { me: show(list[i], i) } : {}),
     ...(install ? { defaultName: playerName(install) } : {}),
   };
-}
-
-/** The player renamed: the week's board with the new name on this install's entry (null when it is not on it). */
-export function renameOnBoard(board, install, name) {
-  const list = Array.isArray(board) ? board.slice() : [];
-  const i = list.findIndex((e) => e.install === install);
-  if (i < 0) return null;
-  list[i] = { ...list[i], name };
-  return list;
 }
