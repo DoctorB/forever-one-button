@@ -388,6 +388,20 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   (nessun flag `g` in più dopo di essi); (c) nessun errore Lua nella
   finestra del client; righe `fault|...` nel log e `errors in ...` in
   `/fob status` solo se qualcosa si rompe. Da verificare.
+- 2026-12-24, log di ARIANOLOVER delle 16:24 (1.2.29, identica al
+  repository; warrior Protection, 81 minuti, 63 combattimenti, 1.297
+  lanci, verdetto OK). (a) A cavallo (1.2.29): 21 volte la coda passa a
+  `mounted` e il pixel resta nero, nessuna pressione; mai visto a cavallo
+  in combattimento. (b) Nessuna riga `fault`. (c) "Ability is not ready
+  yet" 0,20 per lancio (0,29 il 2026-12-10). Restano Shield Bash (72,
+  premuto durante il GCD: le interruzioni non aspettano), Revenge (61),
+  Thunder Clap (47) e Shield Slam (36): queste tre sono date pronte da
+  0,1 a 1,5 s prima della fine del cooldown reale (misurato dagli
+  intervalli fra i lanci: Revenge 5 s, Shield Slam 6 s, Thunder Clap 6 s),
+  anche senza GCD in corso. (d) Le 113 Charge fallite (fuori portata, a
+  cavallo) non sono di FOB: mai proposte sul pixel. (e) Battle Shout mai
+  rifiutato; non è detto che nel gruppo ci fosse uno Shout più forte, la
+  verifica di 1.2.21 resta aperta.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
