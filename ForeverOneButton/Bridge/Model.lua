@@ -155,9 +155,11 @@ local function Refresh()
     local controlled = lost == true
     Model.observation.controlled = controlled
     if controlled ~= lastControlled then ns.Log("control", controlled and "lost" or "back", controlSource or "?") end
-    -- Global cooldown: protocol black until the press would be taken
-    -- (interrupts are urgent and keep their place).
-    local global = head ~= nil and not interruptHead and not casting and Model.GlobalCooldownHold(head)
+    -- Global cooldown: protocol black until the press would be taken.
+    -- Interrupts too (ARIANOLOVER log of 2026-12-24: Shield Bash pressed
+    -- through the global cooldown and refused 72 times); they still come
+    -- first as soon as the client would queue them.
+    local global = head ~= nil and not casting and Model.GlobalCooldownHold(head)
     Model.observation.globalCooldown = global
     if casting or outOfRange or noTarget or outOfCombat or controlled or global or refreshFailed then head = nil end
 

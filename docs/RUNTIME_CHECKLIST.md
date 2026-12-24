@@ -402,6 +402,12 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   cavallo) non sono di FOB: mai proposte sul pixel. (e) Battle Shout mai
   rifiutato; non è detto che nel gruppo ci fosse uno Shout più forte, la
   verifica di 1.2.21 resta aperta.
+- 2026-12-24, cooldown imparati e interruzioni con il GCD (1.2.30): dopo
+  un rifiuto "Ability is not ready yet" fuori dal GCD la riga
+  `learned|<spell>|<secondi>` e poi niente più rifiuti per quella spell
+  (Revenge verso 5 s, Shield Slam e Thunder Clap verso 6 s); Shield Bash
+  non più rifiutato durante il GCD, interruzioni ancora puntuali. Da
+  verificare.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

@@ -638,7 +638,7 @@ function C_Spell.GetSpellCooldown(id)
     local s = H.spells[id]
     local active = s ~= nil and s.cooldown == true
     if H.secretCooldowns then active = H.Secret() end
-    return {isOnGCD = s and s.onGCD or nil, isActive = active,
+    return {isOnGCD = s and s.onGCD, isActive = active,
         startTime = (H.secretStats or H.secretCooldowns) and H.Secret() or (s and s.gcdStart or 0),
         duration = (H.secretStats or H.secretCooldowns) and H.Secret() or (s and s.gcdDuration or 0)}
 end

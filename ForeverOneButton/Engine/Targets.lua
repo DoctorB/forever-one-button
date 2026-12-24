@@ -270,6 +270,13 @@ local function NotYet()
     return _G.SPELL_FAILED_CASTER_AURASTATE or "You can't do that yet"
 end
 
+-- "Ability is not ready yet": a cooldown (or the global cooldown) still
+-- running. State.LearnCooldown keeps what it proves about the cooldown.
+local function NotReady(message)
+    return message == (_G.ERR_ABILITY_COOLDOWN or "Ability is not ready yet.")
+        or message == (_G.SPELL_FAILED_NOT_READY or "Not yet recovered")
+end
+
 -- Holds the spell back on the current target only (positional refusal),
 -- until the target changes; also when its GUID cannot be read. With
 -- `seconds`, at most that long (reason: the word written to the log).
@@ -297,7 +304,8 @@ end
 -- A refusal says something about a living enemy only: on a corpse, a
 -- friendly or no target, "Invalid target" teaches nothing about the creature.
 -- kind: "refused" (the creature), "behind" (this target), "stronger" (a
--- buff, any target), "notyet" (a reactive ability, any target, briefly).
+-- buff, any target), "notyet" (a reactive ability, any target, briefly),
+-- "cooldown" (what the refusal proves about the cooldown, State.LearnCooldown).
 -- An error of another kind ("Not enough rage") explains the failed cast
 -- that comes with it: that cast is not paired with a refusal message
 -- arriving for something else in the same moment.
@@ -316,6 +324,8 @@ local function Pair()
             end
         elseif kind == "notyet" then
             Targets.HoldNotYet(failedSpell)
+        elseif kind == "cooldown" then
+            ns.State.LearnCooldown(failedSpell)
         elseif ns.State.TargetAttackable() then
             if kind == "behind" then Targets.RefuseHere(failedSpell) else Targets.Refuse(failedSpell, Targets.Key()) end
         end
@@ -373,6 +383,8 @@ frame:SetScript("OnEvent", ns.Guard("targets", function(_, event, ...)
             kind = "stronger"
         elseif message == NotYet() then
             kind = "notyet"
+        elseif NotReady(message) then
+            kind = "cooldown"
         elseif RefusalMessages()[message] then
             kind = "refused"
         else

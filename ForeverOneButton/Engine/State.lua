@@ -120,6 +120,7 @@ State.CAST_LAG_SECONDS = 0.5
 function State.OnCooldown(spellID)
     local active = ClientCooldown(spellID)
     if active == true then return true end
+    if State.LearnedCooldown(spellID) then return true end
     if State.CastCooldown(spellID) then
         if active == nil then return true end
         if State.SecondsSinceCast(spellID) < State.CAST_LAG_SECONDS then return true end
@@ -568,10 +569,60 @@ local function StartsGlobal(spellID, base)
     return true
 end
 
+-- Cooldowns learnt from refusals --------------------------------------------
+-- The client can call a spell ready before its cooldown ends (ARIANOLOVER
+-- log of 2026-12-24: Revenge, Thunder Clap and Shield Slam shown 0.1-1.5 s
+-- early, refused 144 times with "Ability is not ready yet" while the
+-- recasts were never closer than 5, 6 and 6 s). A refusal at `since`
+-- seconds from the cast seen proves the cooldown is longer: the spell waits
+-- until since + LEARN_STEP from then on. The wait never goes past the
+-- shortest recast seen, so it stays at most a step above the real cooldown.
+-- Refusals of the global cooldown teach nothing: only those that came
+-- within the client's spell queue window, where the global cooldown alone
+-- would have queued the press. Forgotten on a level or talent change.
+local learned, shortestGap = {}, {}
+State.LEARN_STEP = 0.25
+State.LEARN_MAX_SECONDS = 60
+
+function State.LearnCooldown(spellID)
+    if type(spellID) ~= "number" then return end
+    local base = ns.Ranks.Base(spellID)
+    local at = castAt[base]
+    if not at then return end
+    local since = GetTime() - at
+    if since > State.LEARN_MAX_SECONDS then return end
+    local left = State.GlobalCooldownLeft(spellID)
+    if left == nil or left > State.SpellQueueWindow() then return end
+    local value = since + State.LEARN_STEP
+    if shortestGap[base] and value > shortestGap[base] then value = shortestGap[base] end
+    if value <= (learned[base] or 0) then return end
+    learned[base] = value
+    ns.Log("learned", base, string.format("%.2f", value))
+end
+
+-- True while the cooldown learnt for spellID is still running.
+function State.LearnedCooldown(spellID)
+    local base = ns.Ranks.Base(spellID)
+    local wait, at = learned[base], castAt[base]
+    return wait ~= nil and at ~= nil and GetTime() - at < wait
+end
+
+function State.ForgetLearned()
+    wipe(learned)
+    wipe(shortestGap)
+end
+
 function State.NoteCast(spellID)
     local base = ns.Ranks.Base(spellID)
-    castAt[base] = GetTime()
-    if StartsGlobal(spellID, base) then lastGlobalCast = GetTime() end
+    local now = GetTime()
+    local previous = castAt[base]
+    if previous then
+        local gap = now - previous
+        if gap > 0 and (shortestGap[base] == nil or gap < shortestGap[base]) then shortestGap[base] = gap end
+        if learned[base] and shortestGap[base] < learned[base] then learned[base] = shortestGap[base] end
+    end
+    castAt[base] = now
+    if StartsGlobal(spellID, base) then lastGlobalCast = now end
 end
 
 -- The global cooldown --------------------------------------------------------
@@ -737,8 +788,13 @@ frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 pcall(frame.RegisterEvent, frame, "PLAYER_SWING")
 pcall(frame.RegisterEvent, frame, "CHAT_MSG_MONSTER_EMOTE")
 pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
+pcall(frame.RegisterEvent, frame, "PLAYER_LEVEL_UP")
+pcall(frame.RegisterEvent, frame, "CHARACTER_POINTS_CHANGED")
+pcall(frame.RegisterEvent, frame, "PLAYER_TALENT_UPDATE")
 frame:SetScript("OnEvent", ns.Guard("state", function(_, event, ...)
-    if event == "UI_ERROR_MESSAGE" then
+    if event == "PLAYER_LEVEL_UP" or event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
+        State.ForgetLearned()
+    elseif event == "UI_ERROR_MESSAGE" then
         State.NoteError((select(2, ...)))
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local spellID = select(3, ...)

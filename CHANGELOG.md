@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.30 - 2026-12-24
+
+### Fixed
+
+- **No more abilities suggested before they are ready**: sometimes an
+  ability with a cooldown (Revenge, Thunder Clap, Shield Slam) came up a
+  moment before its cooldown was over, the game refused it, and the
+  ability that was really ready had to wait. Now, when the game answers
+  "Ability is not ready yet", the button remembers how long that ability
+  needs and waits for it, while the other abilities keep going. What it
+  learns is forgotten when you level up or change talents.
+- **Interrupts wait for the global cooldown**: Shield Bash and the other
+  interrupts were suggested while the game could not use them yet; now
+  they come up as soon as they can be used, still ahead of everything else.
+
 ## 1.2.29 - 2026-12-13
 
 ### Changed
