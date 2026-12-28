@@ -406,8 +406,20 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   un rifiuto "Ability is not ready yet" fuori dal GCD la riga
   `learned|<spell>|<secondi>` e poi niente più rifiuti per quella spell
   (Revenge verso 5 s, Shield Slam e Thunder Clap verso 6 s); Shield Bash
-  non più rifiutato durante il GCD, interruzioni ancora puntuali. Da
-  verificare.
+  non più rifiutato durante il GCD, interruzioni ancora puntuali.
+  Verificato il 2026-12-28 (log ARIANOLOVER, 181 min, 87 combattimenti,
+  1.223 cast, install identico alla 1.2.30): rifiuti "not ready" su spell
+  suggerite da 210 a 26 (Shield Bash 69 -> 0, Revenge 59 -> 4, Thunder
+  Clap 44 -> 2, Shield Slam 36 -> 10); 38 righe `learned` (Revenge 4,76,
+  Shield Slam 6,00, Thunder Clap 6,00, Concussion Blow 44,43). Difetto
+  trovato: un rifiuto di Sunder 45,9 s dopo l'ultimo cast (non è una
+  ricarica) è stato imparato come 8,99 s perché il tetto è il gap più breve
+  visto, così Sunder è rimasto fermo circa 8 s dopo ogni cast per 5 minuti.
+  Correzione da fare: non imparare quando il tempo dal cast supera già il
+  gap più breve (la spell era pronta prima). Rifiuti "not ready" molto
+  dopo il cast (Shield Slam 112 s e 200 s, Revenge 149 s) restano senza
+  spiegazione; non vengono imparati (oltre 60 s). Log in
+  local/logs/fob-2026-12-28-1203.lua.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
