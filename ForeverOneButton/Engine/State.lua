@@ -576,7 +576,8 @@ end
 -- recasts were never closer than 5, 6 and 6 s). A refusal at `since`
 -- seconds from the cast seen proves the cooldown is longer: the spell waits
 -- until since + LEARN_STEP from then on. The wait never goes past the
--- shortest recast seen, so it stays at most a step above the real cooldown.
+-- shortest recast seen, so it stays at most a step above the real cooldown,
+-- and a refusal later than that recast teaches nothing.
 -- Refusals of the global cooldown teach nothing: only those that came
 -- within the client's spell queue window, where the global cooldown alone
 -- would have queued the press. Forgotten on a level or talent change.
@@ -593,6 +594,11 @@ function State.LearnCooldown(spellID)
     if since > State.LEARN_MAX_SECONDS then return end
     local left = State.GlobalCooldownLeft(spellID)
     if left == nil or left > State.SpellQueueWindow() then return end
+    -- Recast once sooner than this: the spell was ready by then, so the
+    -- refusal has another cause (ARIANOLOVER log of 2026-12-28: Sunder
+    -- refused 45.9 s after its cast, learnt as 8.99 s, held 8 s after
+    -- every cast for five minutes).
+    if shortestGap[base] and since >= shortestGap[base] then return end
     local value = since + State.LEARN_STEP
     if shortestGap[base] and value > shortestGap[base] then value = shortestGap[base] end
     if value <= (learned[base] or 0) then return end

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.31 - 2026-12-28
+
+### Fixed
+
+- **Abilities without a cooldown no longer wait after use**: when the game
+  refused an ability for another reason, the button could mistake it for
+  a cooldown and hold that ability for several seconds after every use
+  (seen with Sunder Armor). Now it only learns a cooldown when the ability
+  really could not be ready yet.
+
 ## 1.2.30 - 2026-12-24
 
 ### Fixed

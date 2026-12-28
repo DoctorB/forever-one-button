@@ -420,6 +420,10 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   dopo il cast (Shield Slam 112 s e 200 s, Revenge 149 s) restano senza
   spiegazione; non vengono imparati (oltre 60 s). Log in
   local/logs/fob-2026-12-28-1203.lua.
+- 2026-12-28, nessun cooldown imparato da rifiuti arrivati dopo il
+  riutilizzo più breve visto (1.2.31): niente righe `learned` per Sunder e
+  nessuna pausa di Sunder dopo il lancio (`11596-cd` assente). Da
+  verificare.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

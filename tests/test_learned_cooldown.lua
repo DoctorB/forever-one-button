@@ -61,6 +61,21 @@ Cast(REVENGE) -- 5.0 s apart: the cooldown is at most 5 s
 H.Tick(5.0)
 H.Equal(S.OnCooldown(REVENGE), false, "capped by the shortest recast")
 
+-- A refusal later than the shortest recast seen is no cooldown (log of
+-- 2026-12-28: Sunder refused 45.9 s after its cast, learnt as 8.99 s).
+local SHOUT = 400
+H.spells[SHOUT] = {name = "Shout", onGCD = false}
+Cast(SHOUT)
+H.Tick(9.0)
+Cast(SHOUT) -- 9 s apart
+H.Tick(45.9)
+Refuse(SHOUT)
+H.Equal(S.LearnedCooldown(SHOUT), false, "refusal after the shortest recast: nothing learnt")
+H.Equal(S.OnCooldown(SHOUT), false, "still ready")
+Cast(SHOUT)
+H.Tick(2.0)
+H.Equal(S.OnCooldown(SHOUT), false, "no hold after the next cast")
+
 -- A refusal while the global cooldown runs teaches nothing.
 Cast(SUNDER)
 H.Tick(0.1)
