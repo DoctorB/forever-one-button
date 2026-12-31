@@ -422,8 +422,15 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   local/logs/fob-2026-12-28-1203.lua.
 - 2026-12-28, nessun cooldown imparato da rifiuti arrivati dopo il
   riutilizzo più breve visto (1.2.31): niente righe `learned` per Sunder e
-  nessuna pausa di Sunder dopo il lancio (`11596-cd` assente). Da
-  verificare.
+  nessuna pausa di Sunder dopo il lancio (`11596-cd` assente).
+  Verificato il 2026-12-31 (log ARIANOLOVER, 121 min, 58 combattimenti,
+  1.489 cast, install identico alla 1.2.31): nessuna riga `learned` per
+  Sunder, nessuna pausa (191 Sunder suggeriti). Rifiuti "not ready" su
+  spell suggerite: 61 su 1.159 cast; circa 40 sono Shield Slam e Thunder
+  Clap rifiutati a 6,00-6,07 s, un soffio dopo il riutilizzo più breve
+  visto (6,00 s), quindi non imparati. Demoralizing Shout imparato 9,50 s
+  (rifiuti a 6,0 e 9,25 s dal lancio): fermo circa 9 s dopo ogni lancio,
+  innocuo (dura 30 s). Log in local/logs/fob-2026-12-31-1044.lua.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
