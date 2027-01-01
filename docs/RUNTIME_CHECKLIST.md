@@ -431,6 +431,13 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   visto (6,00 s), quindi non imparati. Demoralizing Shout imparato 9,50 s
   (rifiuti a 6,0 e 9,25 s dal lancio): fermo circa 9 s dopo ogni lancio,
   innocuo (dura 30 s). Log in local/logs/fob-2026-12-31-1044.lua.
+- 2027-01-01, rabbia in dungeon (1.2.32): nel log ARIANOLOVER del
+  2027-01-01 (dungeon da protezione, 27 pull in 45 minuti) Heroic Strike
+  era pronto nel 60 % delle letture, dietro Sunder Armor sempre pronto, e
+  premuto 0 volte: la rabbia si accumulava. Con la 1.2.32, da 40 di rabbia,
+  Heroic Strike (o Cleave) compare durante il GCD. Da verificare: cast di
+  11566/11567 in gruppo, Sunder/Shield Slam/Revenge senza "Not enough
+  rage" in più.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

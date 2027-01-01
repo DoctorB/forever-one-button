@@ -82,6 +82,28 @@ function Model.PixelHead(snapshot)
     return nil, nil
 end
 
+-- The first ready next-swing attack of the queue that has a cell, or nil.
+-- Only with spare rage: at low level the Heroic Strike entry is ready from
+-- 15 rage, which the next ability needs.
+Model.SWING_SPARE_RAGE = 40
+local RAGE = (Enum and Enum.PowerType and Enum.PowerType.Rage) or 1
+function Model.SwingDuringGlobal(snapshot)
+    local nextSwing = ns.Data.Defaults.nextSwing
+    if not nextSwing or not snapshot or snapshot.status ~= ns.STATUS.OK then return nil end
+    local max = ns.State.PowerMax(RAGE)
+    if not max or ns.State.PowerBelow("player", Model.SWING_SPARE_RAGE / max * 100, RAGE) ~= false then
+        return nil
+    end
+    for _, entry in ipairs(snapshot.entries) do
+        if not entry.ready then break end
+        if entry.kind == ns.ENTRY.SPELL and (nextSwing[entry.id] or nextSwing[entry.base])
+            and ns.Actions.SlotFor(entry.id) and ns.Actions.SlotFor(entry.id) ~= Model.SKIPPED_SLOT then
+            return entry
+        end
+    end
+    return nil
+end
+
 local lastSnapshot, lastCasting, lastOutOfRange, lastOutOfCombat, lastNoTarget = nil, nil, nil, nil, nil
 local lastInterruptHead = nil
 local lastControlled = false
@@ -160,6 +182,19 @@ local function Refresh()
     -- through the global cooldown and refused 72 times); they still come
     -- first as soon as the client would queue them.
     local global = head ~= nil and not casting and Model.GlobalCooldownHold(head)
+    -- While the head waits for the global cooldown, a ready next-swing
+    -- attack (Heroic Strike, Cleave) takes the pixel: it uses no global
+    -- cooldown, so the press costs nothing. Its list entry already asks for
+    -- spare rage, and once queued on the swing it is no longer ready.
+    -- ARIANOLOVER log of 2027-01-01, a dungeon as protection: Heroic Strike
+    -- ready in 60 % of the readings for 45 minutes, behind Sunder Armor
+    -- (always ready), and pressed 0 times.
+    if global and not interruptHead and not outOfRange and not noTarget then
+        local swing = Model.SwingDuringGlobal(snapshot)
+        if swing and not ConfirmedOutOfRange(swing.id) then
+            head, headEntry, global = swing.id, swing, false
+        end
+    end
     Model.observation.globalCooldown = global
     if casting or outOfRange or noTarget or outOfCombat or controlled or global or refreshFailed then head = nil end
 

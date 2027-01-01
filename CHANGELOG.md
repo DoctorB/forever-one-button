@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.32 - 2027-01-01
+
+### Fixed
+
+- **Spare rage no longer wasted when tanking in a group**: Heroic Strike
+  (and Cleave against several enemies) almost never came up, because
+  Sunder Armor was always ready ahead of it, so the rage piled up. Now,
+  with 40 rage or more, Heroic Strike comes up while you wait for the
+  global cooldown: it does not use it, so Sunder Armor, Shield Slam and
+  Revenge keep their place.
+
 ## 1.2.31 - 2026-12-28
 
 ### Fixed
