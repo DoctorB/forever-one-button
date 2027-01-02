@@ -112,41 +112,64 @@ H.Fire("SPELLS_CHANGED")
 H.Tick(1)
 local filled = 0
 for slot = 1, 20 do if char.cells[slot] then filled = filled + 1 end end
-H.Equal(filled, 20, "all 20 cells used")
+H.Equal(filled, 19, "every cell used but 20")
+H.Equal(char.cells[20], nil, "cell 20 (never on the pixel) left empty")
 H.Check(F.overflow > 0, "overflow counted")
 H.Check(ns.Grid.statusText:GetText():find("did not fit"), "overflow shown")
 
 -- Full grid (owner decision 2026-11-22): a spell the pool no longer uses
 -- (e.g. Hamstring after a tree change) gives its automatic cell to a new
 -- pool spell; the user's cells are never taken, and with nothing stale the
--- new spell still overflows.
+-- new spell still overflows. Cell 20 is never used.
 for slot = 1, 20 do char.cells[slot] = nil end
 wipe(char.dismissed)
-local twenty = {}
-for i = 1, 20 do twenty[i] = 9000 + i end
-pool.ids = twenty
+local full = {}
+for i = 1, 19 do full[i] = 9000 + i end
+pool.ids = full
 F.Run()
-H.Equal(char.cells[20].id, 9020, "grid full")
+H.Equal(char.cells[19].id, 9019, "grid full")
+H.Equal(char.cells[20], nil, "cell 20 still empty")
 H.spells[9100] = {name = "Shield Wall"}
 H.spells[9101] = {name = "Mine"}
 A.Assign(19, "spell", 9101) -- the user's own cell, not in the pool
 pool.ids = {}
-for i = 1, 17 do pool.ids[i] = 9000 + i end
-pool.ids[18] = 9100
+for i = 1, 16 do pool.ids[i] = 9000 + i end
+pool.ids[17] = 9100
 F.Run()
 H.Equal(char.cells[19].id, 9101, "the user's cell is never taken")
-H.Equal(char.cells[20].id, 9100, "a stale automatic cell makes room for the new spell")
-H.Equal(char.cells[18].id, 9018, "only as many cells as needed are freed")
+H.Equal(char.cells[18].id, 9100, "a stale automatic cell makes room for the new spell")
+H.Equal(char.cells[17].id, 9017, "only as many cells as needed are freed")
+H.Equal(char.cells[20], nil, "not cell 20")
 H.Equal(F.overflow, 0, "nothing left out")
-pool.ids[19] = 9102
+pool.ids[18] = 9102
 H.spells[9102] = {name = "Another"}
 F.Run()
-H.Equal(char.cells[18].id, 9102, "the next stale cell for the next spell")
-pool.ids[20] = 9103
+H.Equal(char.cells[17].id, 9102, "the next stale cell for the next spell")
+pool.ids[19] = 9103
 H.spells[9103] = {name = "Yet another"}
 F.Run()
 H.Equal(F.overflow, 1, "nothing stale left: overflow")
 H.Equal(A.SlotUsingAction("spell", 9103), nil, "not placed")
+
+-- Cell 20 filled automatically before 1.2.33 (owner's grid of 2027-01-02:
+-- Challenging Shout there, never suggested): the spell moves to a free
+-- cell and cell 20 is emptied; the user's own cell 20 is left alone.
+for slot = 1, 20 do char.cells[slot] = nil end
+wipe(char.dismissed)
+pool.ids = {101, 400}
+char.cells[1] = {kind = "spell", id = 101, auto = true}
+char.cells[20] = {kind = "spell", id = 400, auto = true}
+F.Run()
+H.Equal(char.cells[20], nil, "automatic cell 20 emptied")
+H.Equal(char.cells[2].id, 400, "its spell moved to the first free cell")
+H.Check(char.cells[2].auto, "still automatic")
+H.Equal(char.dismissed["spell 400"], nil, "not dismissed")
+A.Clear(2)
+wipe(char.dismissed)
+H.Check(A.Assign(20, "spell", 400), "the user places it on cell 20")
+F.Run()
+H.Equal(char.cells[20].id, 400, "the user's cell 20 kept")
+H.Equal(A.SlotUsingAction("spell", 400), 20, "and not placed a second time")
 
 -- Combat: nothing protected runs; the fill happens after combat.
 for slot = 1, 20 do char.cells[slot] = nil end
@@ -234,14 +257,15 @@ local filled = 0
 for slot = 1, ns.MAX_SLOTS do
     if ForeverOneButtonCharDB.cells[slot] then filled = filled + 1 end
 end
-H.Equal(filled, 20, "20 shown cells filled")
+H.Equal(filled, 19, "the 20 shown cells filled but cell 20")
 H.Equal(ForeverOneButtonCharDB.cells[21], nil, "no hidden cell filled")
-H.Equal(ns.AutoFill.overflow, 2, "two spells left out")
+H.Equal(ns.AutoFill.overflow, 3, "three spells left out")
 H.Check(ns.Settings.SetGridValue("slots", 30), "30 cells shown")
 H.Fire("SPELLS_CHANGED")
 H.Tick(1)
-H.Equal(ForeverOneButtonCharDB.cells[21].id, 8021, "cell 21 filled once shown")
-H.Equal(ForeverOneButtonCharDB.cells[22].id, 8022, "cell 22 filled once shown")
+H.Equal(ForeverOneButtonCharDB.cells[20], nil, "cell 20 still empty")
+H.Equal(ForeverOneButtonCharDB.cells[21].id, 8020, "cell 21 filled once shown")
+H.Equal(ForeverOneButtonCharDB.cells[23].id, 8022, "cell 23 filled once shown")
 H.Check(ns.Settings.SetGridValue("slots", 20), "back to 20")
 
 -- 0.1.0 account-wide cells move to the character once.

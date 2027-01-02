@@ -438,6 +438,16 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   Heroic Strike (o Cleave) compare durante il GCD. Da verificare: cast di
   11566/11567 in gruppo, Sunder/Shield Slam/Revenge senza "Not enough
   rage" in più.
+- 2027-01-02, cella 20 (1.2.33): con la doppia specializzazione
+  (protezione + furia) la griglia di Dolcissimo-Cacao aveva 29 celle su 30
+  occupate e Challenging Shout nella cella 20, che il pixel non nomina mai:
+  mai suggerito. Con la 1.2.33 il riempimento automatico salta la cella 20
+  e svuota la cella 20 automatica, spostandone l'abilità. 1.2.32 verificata
+  nello stesso log (local/logs/fob-2027-01-02-1128.lua): Heroic Strike
+  premuto 57 volte (0 il giorno prima), 8 "Not enough rage" tutti su Cleave
+  nello stesso istante. Da verificare: cella 20 vuota, Challenging Shout in
+  un'altra cella, abilità furia nuove (Berserker Stance, Whirlwind, Pummel,
+  Intercept) con la loro cella.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:

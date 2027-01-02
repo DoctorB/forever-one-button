@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.33 - 2027-01-02
+
+### Fixed
+
+- **More room on the grid**: the automatic fill no longer puts an ability
+  in cell 20, whose default key (CTRL-SHIFT-0) does not reach the game. An
+  ability already placed there moves to a free cell. Useful with dual spec,
+  when both specs need their own cells. Cells you filled yourself are
+  never touched.
+
 ## 1.2.32 - 2027-01-01
 
 ### Fixed

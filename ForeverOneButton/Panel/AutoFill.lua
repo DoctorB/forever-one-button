@@ -17,7 +17,12 @@
 --     longer uses (not in the pool) makes room for a pool spell or the
 --     healing item (owner decision 2026-11-22: Shield Wall and the potion
 --     were left out of a full grid while Hamstring, from another tree, kept
---     its cell). Only when a cell is needed, the user's cells never.
+--     its cell). Only when a cell is needed, the user's cells never;
+--   * the cell the pixel never names (Bridge/Model.lua SKIPPED_SLOT, cell 20)
+--     is never filled, and an automatic cell there is emptied so its spell
+--     or item moves to a cell the pixel can name (owner decision 2027-01-02:
+--     Challenging Shout sat in cell 20 and was never suggested; with dual
+--     spec the grid is nearly full).
 -- This never looks at the current queue: what is suggested at a given moment
 -- has no influence on which cell a spell gets.
 local ADDON_NAME, ns = ...
@@ -118,9 +123,14 @@ local function Shown()
     return math.min(ns.MAX_SLOTS, ns.Settings.Get().grid.slots or ns.MAX_SLOTS)
 end
 
+-- The cell the pixel never names (Bridge/Model.lua, loaded later).
+local function Skipped(slot)
+    return ns.Model ~= nil and slot == ns.Model.SKIPPED_SLOT
+end
+
 local function FirstFreeCell(cells)
     for slot = 1, Shown() do
-        if not cells[slot] then return slot end
+        if not cells[slot] and not Skipped(slot) then return slot end
     end
     return nil
 end
@@ -152,7 +162,7 @@ local function CellForNew(cells, keep)
     if slot or not keep then return slot end
     for stale = Shown(), 1, -1 do
         local cell = cells[stale]
-        if cell and cell.auto and cell.kind == "spell" and not InPool(keep, cell.id) then
+        if cell and not Skipped(stale) and cell.auto and cell.kind == "spell" and not InPool(keep, cell.id) then
             ns.Actions.RemoveAuto(stale)
             return stale
         end
@@ -221,6 +231,13 @@ function AutoFill.Run()
     end
 
     local changed, overflow = upgraded, 0
+    -- An automatic cell on the skipped cell (filled before 1.2.33) is
+    -- emptied; the loop below places its spell or item elsewhere.
+    local skipped = ns.Model and ns.Model.SKIPPED_SLOT
+    if skipped and cells[skipped] and cells[skipped].auto then
+        ns.Actions.RemoveAuto(skipped)
+        changed = true
+    end
     local keep = PoolLookup(pool)
     for _, spellID in ipairs(pool) do
         local name = ns.SpellName(spellID)
