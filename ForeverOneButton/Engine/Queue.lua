@@ -153,12 +153,25 @@ local function OutOfReach()
     return ns.State.TargetWithin(Queue.MELEE_YARDS) == false
 end
 
+-- No gap closer while another one is still carrying the player in: right
+-- after Charge the target still reads out of reach, and Intercept came up
+-- 0.1-0.2 s after each of 7 Charges (ARIANOLOVER log of 2027-01-02), its
+-- 10 rage and cooldown spent for nothing.
+local function GapCloserRecent(closers)
+    for _, first in ipairs(closers) do
+        local since = ns.State.SecondsSinceCast(first)
+        if since and since < Queue.GAP_CLOSER_DEBOUNCE then return true end
+    end
+    return false
+end
+
 local function GapCloser(class, ctx)
     if not ctx.targetAttackable or not OutOfReach() then return nil end
-    for _, first in ipairs(ns.Data.Defaults.gapClosers[class] or {}) do
+    local closers = ns.Data.Defaults.gapClosers[class] or {}
+    if GapCloserRecent(closers) then return nil end
+    for _, first in ipairs(closers) do
         local id = ns.Ranks.Pressed(first)
-        local since = id and ns.State.SecondsSinceCast(first)
-        if id and not (since and since < Queue.GAP_CLOSER_DEBOUNCE) and ns.State.OnCooldown(id) ~= true
+        if id and ns.State.OnCooldown(id) ~= true
             and ns.State.Usable(id) ~= false and ns.State.InRange(id) ~= false then
             return id, first
         end

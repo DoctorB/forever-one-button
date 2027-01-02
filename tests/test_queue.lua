@@ -149,6 +149,21 @@ H.Check(s.entries[1].gapCloser, "marked as gap closer")
 H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g", 100)
 s = Build()
 H.Check(s.entries[1].id ~= 100, "no Charge right after Charge")
+-- Nor Intercept (ARIANOLOVER log of 2027-01-02: Intercept shown 0.1-0.2 s
+-- after each of 7 Charges, 10 rage and a 30 s cooldown spent while Charge
+-- was already carrying the warrior in); nor Charge right after Intercept.
+H.known[20252], H.spells[20252] = true, {name = "Intercept", inRange = true}
+s = Build()
+H.Check(not s.entries[1].gapCloser, "no Intercept right after Charge")
+H.now = H.now + Q.GAP_CLOSER_DEBOUNCE + 0.1
+H.spells[100].cooldown = true
+s = Build()
+H.Equal(s.entries[1].id, 20252, "Intercept once the Charge has had its time")
+H.spells[100].cooldown = nil
+H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "i", 20252)
+s = Build()
+H.Check(not s.entries[1].gapCloser, "no Charge right after Intercept")
+H.known[20252], H.spells[20252] = nil, nil
 -- Forever's own Charge (1240287, share of 2026-11-20) is the same gap closer.
 H.known[100] = nil
 H.known[1240287], H.spells[1240287] = true, {name = "Charge", inRange = true}

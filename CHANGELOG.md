@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.34 - 2027-01-02
+
+### Fixed
+
+- **Bloodthirst no longer held for many seconds**: pressing an ability
+  just before the end of the global cooldown, while another one was
+  already queued, could be mistaken for a long cooldown, and the ability
+  then waited after every use (Bloodthirst held about 18 seconds).
+- **Intercept no longer wasted right after Charge**: while Charge is still
+  carrying you to the enemy, Intercept (and Charge after Intercept) no
+  longer comes up, so its rage and cooldown stay for when you need them.
+
 ## 1.2.33 - 2027-01-02
 
 ### Fixed

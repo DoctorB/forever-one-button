@@ -578,9 +578,9 @@ end
 -- until since + LEARN_STEP from then on. The wait never goes past the
 -- shortest recast seen, so it stays at most a step above the real cooldown,
 -- and a refusal later than that recast teaches nothing.
--- Refusals of the global cooldown teach nothing: only those that came
--- within the client's spell queue window, where the global cooldown alone
--- would have queued the press. Forgotten on a level or talent change.
+-- Refusals while the global cooldown runs teach nothing, also inside the
+-- client's spell queue window (1.2.34). Forgotten on a level or talent
+-- change.
 local learned, shortestGap = {}, {}
 State.LEARN_STEP = 0.25
 State.LEARN_MAX_SECONDS = 60
@@ -592,8 +592,14 @@ function State.LearnCooldown(spellID)
     if not at then return end
     local since = GetTime() - at
     if since > State.LEARN_MAX_SECONDS then return end
+    -- Only once the global cooldown is over: a press inside the spell queue
+    -- window can be refused because another press is already queued
+    -- (ARIANOLOVER log of 2027-01-02: Bloodthirst pressed 0.13 s before the
+    -- end of the global cooldown with Sunder Armor queued, learnt as
+    -- 17.77 s, cast fine 1.6 s later). A real cooldown is refused again
+    -- after the global cooldown and learnt then.
     local left = State.GlobalCooldownLeft(spellID)
-    if left == nil or left > State.SpellQueueWindow() then return end
+    if left == nil or left > 0 then return end
     -- Recast once sooner than this: the spell was ready by then, so the
     -- refusal has another cause (ARIANOLOVER log of 2026-12-28: Sunder
     -- refused 45.9 s after its cast, learnt as 8.99 s, held 8 s after

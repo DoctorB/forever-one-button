@@ -101,6 +101,27 @@ H.Equal(S.LearnedCooldown(REVENGE), true, "learnt again")
 H.Fire("PLAYER_LEVEL_UP", 42)
 H.Equal(S.LearnedCooldown(REVENGE), false, "level up: forgotten")
 
+-- A refusal inside the spell queue window, with the global cooldown still
+-- running, teaches nothing either: another press may already be queued
+-- (ARIANOLOVER log of 2027-01-02: Bloodthirst pressed 0.13 s before the end
+-- of the global cooldown, with Sunder Armor queued, refused, learnt as
+-- 17.77 s; cast fine 1.6 s later).
+H.Tick(30) -- the recast below comes 30 s after the last one
+Cast(REVENGE)
+H.Tick(10)
+Cast(SUNDER)
+H.Tick(1.35) -- 0.15 s of global cooldown left
+H.spells[REVENGE].onGCD = true
+H.spells[REVENGE].gcdStart, H.spells[REVENGE].gcdDuration = GetTime() - 1.35, 1.5
+Refuse(REVENGE)
+H.Equal(S.LearnedCooldown(REVENGE), false, "refusal in the queue window: nothing learnt")
+H.Tick(0.3)
+H.spells[REVENGE].onGCD = false
+H.spells[REVENGE].gcdStart, H.spells[REVENGE].gcdDuration = nil, nil
+Refuse(REVENGE)
+H.Equal(S.LearnedCooldown(REVENGE), true, "refused again after the global cooldown: learnt")
+H.Fire("PLAYER_LEVEL_UP", 43)
+
 -- Interrupts wait for the global cooldown too.
 H.Tick(6)
 local suggest = ns.Interrupts.Suggest

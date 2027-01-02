@@ -448,6 +448,15 @@ buffer da 5000 righe teneva solo gli ultimi 76 minuti (dal livello 8 circa),
   nello stesso istante. Da verificare: cella 20 vuota, Challenging Shout in
   un'altra cella, abilità furia nuove (Berserker Stance, Whirlwind, Pummel,
   Intercept) con la loro cella.
+- 2027-01-02, furia (1.2.34): log ARIANOLOVER delle 12:09
+  (local/logs/fob-2027-01-02-b.lua, 26 minuti, 68 combattimenti in furia,
+  1.2.33). Berserker Stance presa dopo ogni Charge; Intercept mostrato
+  0,1-0,2 s dopo ognuno dei 7 Charge e premuto. Nel log delle 11:43
+  Bloodthirst imparato 17,77 s da un rifiuto 0,13 s prima della fine del
+  GCD con Sunder in coda. Con la 1.2.34 nessuno scatto nei 3 s dopo un
+  altro scatto, e nessuna ricarica imparata finché il GCD non è finito.
+  Da verificare: niente Intercept subito dopo Charge, nessun valore
+  imparato per Bloodthirst sopra i 6 s.
 
 Condivisione del log (`/fob share`, branch feat/share-log), 2026-11-08,
 client 1.60.1.70862, Ladro 13 in locanda:
